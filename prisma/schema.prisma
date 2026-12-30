@@ -1,15 +1,14 @@
 // RoutineKit Prisma Schema — Neon PostgreSQL & Vercel compatible
-// Set DATABASE_URL in your .env or Vercel environment variables.
-// When using Neon pooled connections for migrations, you may optionally re-enable:
-//   directUrl = env("DIRECT_URL")
+// Uses DATABASE_URL (pooled) for runtime queries and DATABASE_URL_UNPOOLED (direct) for migrations.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // Preserved for @shopify/shopify-app-session-storage-prisma
