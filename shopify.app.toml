@@ -2,7 +2,7 @@
 
 client_id = "8f9736df4b3e6d7e3e9277f903e9dbf5"
 name = "RoutineKit"
-application_url = "https://example.com"
+application_url = "https://routinekit-inky.vercel.app"
 embedded = true
 
 [access_scopes]
@@ -71,7 +71,11 @@ api_version = "2026-10"
   query_filter = "product.status:'ACTIVE'"
 
 [auth]
-redirect_urls = [ "https://example.com/api/auth" ]
+redirect_urls = [
+  "https://routinekit-inky.vercel.app/auth/callback",
+  "https://routinekit-inky.vercel.app/auth/shopify/callback",
+  "https://routinekit-inky.vercel.app/api/auth/callback"
+]
 
 [build]
 include_config_on_deploy = true
