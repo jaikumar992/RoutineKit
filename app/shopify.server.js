@@ -27,6 +27,19 @@ function resolveScopes() {
     .filter(Boolean);
 }
 
+const sessionStorageImpl = new PrismaSessionStorage(prisma, {
+  connectionRetries: 3,
+  connectionRetryIntervalMs: 1000,
+});
+// Prevent unhandledRejection process crashes on Vercel serverless cold starts
+// while Neon computes wake up; auth & session methods still query Neon directly.
+sessionStorageImpl.ready.catch((err) => {
+  console.error(
+    "[RoutineKit] PrismaSessionStorage initial readiness check failed:",
+    err?.message || err,
+  );
+});
+
 const shopify = shopifyApp({
   apiKey: process.env.SHOPIFY_API_KEY || "",
   apiSecretKey: process.env.SHOPIFY_API_SECRET || "",
@@ -34,7 +47,7 @@ const shopify = shopifyApp({
   scopes: resolveScopes(),
   appUrl: resolveAppUrl(),
   authPathPrefix: "/auth",
-  sessionStorage: new PrismaSessionStorage(prisma),
+  sessionStorage: sessionStorageImpl,
   distribution: AppDistribution.AppStore,
   future: {
     expiringOfflineAccessTokens: true,
