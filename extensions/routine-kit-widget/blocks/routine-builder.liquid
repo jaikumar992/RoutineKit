@@ -1,0 +1,101 @@
+{%- comment -%}
+  RoutineKit — Personal Routine Builder Theme App Extension Block
+  Embeds the "Find My Routine" button and interactive multi-step quiz drawer.
+{%- endcomment -%}
+
+<div
+  class="rk-widget-mount"
+  data-rk-widget
+  data-shop="{{ shop.permanent_domain }}"
+  data-api-base="{{ block.settings.api_base_url }}"
+  data-button-label="{{ block.settings.button_label | escape }}"
+  data-primary-color="{{ block.settings.primary_color }}"
+  data-bg-color="{{ block.settings.background_color }}"
+  data-layout="{{ block.settings.placement }}"
+>
+  <button
+    type="button"
+    class="rk-trigger-btn"
+    data-rk-open
+    style="background: {{ block.settings.primary_color }}; color: #ffffff;"
+  >
+    <span class="rk-trigger-dot"></span>
+    <span>{{ block.settings.button_label }}</span>
+  </button>
+</div>
+
+<div class="rk-modal-backdrop" data-rk-modal hidden aria-hidden="true">
+  <div class="rk-modal" role="dialog" aria-modal="true" aria-label="Personal Routine Builder">
+    <div class="rk-modal-header">
+      <div>
+        <div class="rk-modal-eyebrow">Personal Routine Builder</div>
+        <h2 class="rk-modal-title" data-rk-title>{{ block.settings.heading }}</h2>
+      </div>
+      <button type="button" class="rk-close-btn" data-rk-close aria-label="Close">×</button>
+    </div>
+
+    <div class="rk-progress-track">
+      <div class="rk-progress-bar" data-rk-progress style="width: 25%;"></div>
+    </div>
+
+    <div class="rk-modal-body" data-rk-body>
+      <!-- Steps rendered dynamically by routine-kit.js -->
+    </div>
+
+    <div class="rk-modal-footer" data-rk-footer>
+      <button type="button" class="rk-btn-secondary" data-rk-back>Back</button>
+      <button type="button" class="rk-btn-primary" data-rk-next>Next Step</button>
+    </div>
+  </div>
+</div>
+
+{% schema %}
+{
+  "name": "Find My Routine",
+  "target": "section",
+  "stylesheet": "routine-kit.css",
+  "javascript": "routine-kit.js",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Quiz Heading",
+      "default": "Build Your Personal Routine"
+    },
+    {
+      "type": "text",
+      "id": "button_label",
+      "label": "Button Text",
+      "default": "Find My Routine"
+    },
+    {
+      "type": "text",
+      "id": "api_base_url",
+      "label": "RoutineKit App URL",
+      "info": "Your deployed RoutineKit URL (e.g. https://your-app.vercel.app)"
+    },
+    {
+      "type": "color",
+      "id": "primary_color",
+      "label": "Primary Color",
+      "default": "#1B3B2B"
+    },
+    {
+      "type": "color",
+      "id": "background_color",
+      "label": "Surface Background",
+      "default": "#FAF8F3"
+    },
+    {
+      "type": "select",
+      "id": "placement",
+      "label": "Button Style",
+      "options": [
+        { "value": "inline", "label": "Inline Section Button" },
+        { "value": "floating", "label": "Floating Corner Button" }
+      ],
+      "default": "inline"
+    }
+  ]
+}
+{% endschema %}

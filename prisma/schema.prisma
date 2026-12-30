@@ -1,0 +1,194 @@
+// RoutineKit Prisma Schema — Neon PostgreSQL & Vercel compatible
+// Set DATABASE_URL in your .env or Vercel environment variables.
+// When using Neon pooled connections for migrations, you may optionally re-enable:
+//   directUrl = env("DIRECT_URL")
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Preserved for @shopify/shopify-app-session-storage-prisma
+model Session {
+  id                  String    @id
+  shop                String
+  state               String
+  isOnline            Boolean   @default(false)
+  scope               String?
+  expires             DateTime?
+  accessToken         String
+  userId              BigInt?
+  firstName           String?
+  lastName            String?
+  email               String?
+  accountOwner        Boolean   @default(false)
+  locale              String?
+  collaborator        Boolean?  @default(false)
+  emailVerified       Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+
+  @@index([shop])
+}
+
+model ShopConfig {
+  id                    String   @id @default(cuid())
+  shop                  String   @unique
+  storeName             String   @default("My Shopify Store")
+  currency              String   @default("USD")
+  activeTemplateId      String   @default("botanical-glow")
+  buttonText            String   @default("Find My Routine")
+  widgetPlacement       String   @default("floating-and-section")
+  allowProductSwap      Boolean  @default(true)
+  allowSaveShare        Boolean  @default(true)
+  showMorningEvening    Boolean  @default(true)
+  autoExcludeOutOfStock Boolean  @default(true)
+  budgetFlexibilityPct  Int      @default(15)
+  maxStepsPerRoutine    Int      @default(6)
+  appearanceJson        String   @default("{}")
+  quizIntroTitle        String   @default("Build Your Personal Routine")
+  quizIntroSubtitle     String   @default("Answer a few quick questions to get a curated morning and evening regimen tailored to your goals.")
+  contactEmail          String?
+  isDemoMode            Boolean  @default(false)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+model Routine {
+  id           String        @id @default(cuid())
+  shop         String
+  title        String
+  slug         String
+  description  String        @default("")
+  category     String        @default("skincare")
+  templateId   String        @default("botanical-glow")
+  status       String        @default("draft") // draft | published | archived
+  goalTags     String[]      @default([])
+  budgetTier   String        @default("mid") // essential | mid | luxury | any
+  timeOfDay    String        @default("both") // am | pm | both
+  isDefault    Boolean       @default(false)
+  completions  Int           @default(0)
+  conversions  Int           @default(0)
+  revenueCents Int           @default(0)
+  steps        RoutineStep[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([shop, slug])
+  @@index([shop, status])
+  @@index([shop, category])
+}
+
+model RoutineStep {
+  id                 String   @id @default(cuid())
+  shop               String
+  routineId          String
+  routine            Routine  @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  position           Int      @default(0)
+  stepName           String
+  slotLabel          String   @default("Step")
+  instructions       String   @default("")
+  timeOfDay          String   @default("both") // am | pm | both
+  isOptional         Boolean  @default(false)
+  shopifyProductId   String?
+  shopifyVariantId   String?
+  productTitle       String?
+  productHandle      String?
+  productImageUrl    String?
+  productPriceCents  Int      @default(0)
+  currency           String   @default("USD")
+  alternativeIds     String[] @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([shop, routineId])
+  @@index([routineId, position])
+}
+
+model QuizQuestion {
+  id             String   @id @default(cuid())
+  shop           String
+  position       Int      @default(0)
+  questionKey    String
+  prompt         String
+  description    String   @default("")
+  type           String   @default("single") // single | multi | budget | category
+  required       Boolean  @default(true)
+  enabled        Boolean  @default(true)
+  weight         Int      @default(20)
+  optionsJson    String   @default("[]")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([shop, questionKey])
+  @@index([shop, position])
+}
+
+model ProductMapping {
+  id                 String   @id @default(cuid())
+  shop               String
+  shopifyProductId   String
+  shopifyVariantId   String
+  title              String
+  handle             String   @default("")
+  vendor             String   @default("")
+  imageUrl           String?
+  priceCents         Int      @default(0)
+  compareAtCents     Int?
+  currency           String   @default("USD")
+  available          Boolean  @default(true)
+  inventoryQuantity  Int?
+  category           String   @default("skincare")
+  slotType           String   @default("treatment") // cleanser | toner | serum | moisturizer | spf | mask | tool | supplement | styling | fragrance
+  timeOfDay          String   @default("both") // am | pm | both
+  goals              String[] @default([])
+  skinOrHairTypes    String[] @default([])
+  budgetTier         String   @default("mid") // essential | mid | luxury
+  tags               String[] @default([])
+  priority           Int      @default(50)
+  ruleNotes          String   @default("")
+  excludeIfTags      String[] @default([])
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([shop, shopifyVariantId])
+  @@index([shop, category])
+  @@index([shop, available])
+}
+
+model SavedRoutine {
+  id             String   @id @default(cuid())
+  shop           String
+  shareToken     String   @unique @default(cuid())
+  customerName   String?
+  customerEmail  String?
+  routineTitle   String   @default("My Personal Routine")
+  category       String   @default("skincare")
+  budgetTier     String   @default("mid")
+  answersJson    String   @default("{}")
+  amStepsJson    String   @default("[]")
+  pmStepsJson    String   @default("[]")
+  totalPriceCents Int     @default(0)
+  currency       String   @default("USD")
+  addedToCart    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+
+  @@index([shop, createdAt])
+}
+
+model AnalyticsEvent {
+  id          String   @id @default(cuid())
+  shop        String
+  eventType   String   // quiz_start | quiz_complete | routine_saved | routine_shared | add_to_cart | product_swap
+  routineId   String?
+  category    String?
+  valueCents  Int      @default(0)
+  metadataJson String  @default("{}")
+  createdAt   DateTime @default(now())
+
+  @@index([shop, eventType, createdAt])
+}

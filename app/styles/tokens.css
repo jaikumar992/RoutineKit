@@ -1,0 +1,343 @@
+:root {
+  --rk-forest: #1b3b2b;
+  --rk-forest-mid: #234b36;
+  --rk-forest-soft: #2f5e45;
+  --rk-sage: #7a9b7e;
+  --rk-sage-light: #a8c0aa;
+  --rk-sage-tint: #ebf2eb;
+  --rk-cream: #faf8f3;
+  --rk-cream-deep: #f2ede2;
+  --rk-white: #ffffff;
+  --rk-ink: #14221b;
+  --rk-ink-muted: #56685d;
+  --rk-border: #dfe7e0;
+  --rk-border-strong: #c7d5c9;
+  --rk-danger: #b43c3c;
+  --rk-danger-bg: #fdf1f1;
+  --rk-warning: #8f5c14;
+  --rk-warning-bg: #fcf6e8;
+  --rk-radius-sm: 8px;
+  --rk-radius-md: 14px;
+  --rk-radius-lg: 22px;
+  --rk-shadow-sm: 0 1px 2px rgba(20, 34, 27, 0.04), 0 4px 14px rgba(20, 34, 27, 0.04);
+  --rk-shadow-md: 0 12px 32px rgba(27, 59, 43, 0.08);
+  --rk-shadow-lg: 0 24px 60px rgba(27, 59, 43, 0.14);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--rk-ink);
+  background: var(--rk-cream);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* --- Admin Dashboard Shell --- */
+.rk-admin-page {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+  background: #f6f8f6;
+  min-height: 100vh;
+}
+
+.rk-admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.rk-admin-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--rk-forest);
+}
+
+.rk-admin-subtitle {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--rk-ink-muted);
+}
+
+.rk-card {
+  background: var(--rk-white);
+  border: 1px solid var(--rk-border);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: var(--rk-shadow-sm);
+}
+
+.rk-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.rk-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--rk-ink);
+}
+
+.rk-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.rk-badge-sage {
+  background: var(--rk-sage-tint);
+  color: var(--rk-forest);
+}
+
+.rk-badge-demo {
+  background: var(--rk-warning-bg);
+  color: var(--rk-warning);
+  border: 1px solid #eed9ad;
+}
+
+.rk-badge-published {
+  background: #e6f4ea;
+  color: #1e6338;
+}
+
+.rk-badge-draft {
+  background: #f0f2f0;
+  color: #4f5e55;
+}
+
+.rk-badge-archived {
+  background: var(--rk-danger-bg);
+  color: var(--rk-danger);
+}
+
+.rk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  text-decoration: none;
+  font-family: inherit;
+}
+
+.rk-btn:active {
+  transform: scale(0.98);
+}
+
+.rk-btn-primary {
+  background: var(--rk-forest);
+  color: #fff;
+}
+
+.rk-btn-primary:hover {
+  background: var(--rk-forest-mid);
+}
+
+.rk-btn-secondary {
+  background: var(--rk-white);
+  color: var(--rk-forest);
+  border-color: var(--rk-border-strong);
+}
+
+.rk-btn-secondary:hover {
+  background: var(--rk-sage-tint);
+}
+
+.rk-btn-ghost {
+  background: transparent;
+  color: var(--rk-ink-muted);
+}
+
+.rk-btn-ghost:hover {
+  background: var(--rk-sage-tint);
+  color: var(--rk-forest);
+}
+
+.rk-btn-danger {
+  background: var(--rk-danger-bg);
+  color: var(--rk-danger);
+  border-color: #f2cece;
+}
+
+.rk-btn-danger:hover {
+  background: #fae2e2;
+}
+
+.rk-btn-sm {
+  padding: 6px 11px;
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.rk-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.rk-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rk-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rk-grid-asymmetric {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 16px;
+}
+
+.rk-input,
+.rk-select,
+.rk-textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--rk-border-strong);
+  background: #fff;
+  color: var(--rk-ink);
+  font-size: 13.5px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rk-input:focus,
+.rk-select:focus,
+.rk-textarea:focus {
+  border-color: var(--rk-forest);
+  box-shadow: 0 0 0 3px rgba(27, 59, 43, 0.1);
+}
+
+.rk-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--rk-ink);
+  margin-bottom: 6px;
+}
+
+.rk-field {
+  margin-bottom: 14px;
+}
+
+.rk-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.rk-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.rk-table th {
+  text-align: left;
+  padding: 10px 12px;
+  color: var(--rk-ink-muted);
+  font-weight: 600;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--rk-border);
+  white-space: nowrap;
+}
+
+.rk-table td {
+  padding: 12px;
+  border-bottom: 1px solid #eef2ee;
+  vertical-align: middle;
+}
+
+.rk-table tr:last-child td {
+  border-bottom: none;
+}
+
+.rk-empty {
+  text-align: center;
+  padding: 36px 20px;
+  color: var(--rk-ink-muted);
+}
+
+.rk-tab-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.rk-tab {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--rk-border);
+  background: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--rk-ink-muted);
+  cursor: pointer;
+}
+
+.rk-tab.active {
+  background: var(--rk-forest);
+  color: #fff;
+  border-color: var(--rk-forest);
+}
+
+@media (max-width: 1024px) {
+  .rk-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rk-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rk-grid-asymmetric {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 680px) {
+  .rk-admin-page {
+    padding: 14px 12px 36px;
+  }
+  .rk-kpi-grid,
+  .rk-grid-2,
+  .rk-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

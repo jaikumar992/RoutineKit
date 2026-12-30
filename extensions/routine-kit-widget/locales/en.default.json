@@ -1,0 +1,10 @@
+{
+  "name": "RoutineKit",
+  "blocks": {
+    "routine_builder": {
+      "name": "Find My Routine",
+      "heading": "Build Your Personal Routine",
+      "button_label": "Find My Routine"
+    }
+  }
+}
