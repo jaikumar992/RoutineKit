@@ -2,10 +2,12 @@ import "@shopify/shopify-app-react-router/adapters/node";
 import {
   ApiVersion,
   AppDistribution,
+  BillingInterval,
   shopifyApp,
 } from "@shopify/shopify-app-react-router/server";
 import { PrismaSessionStorage } from "@shopify/shopify-app-session-storage-prisma";
 import prisma from "./db.server";
+import { BASIC_PLAN_NAME, PRO_PLAN_NAME } from "./lib/plans";
 
 function resolveAppUrl() {
   const raw =
@@ -20,7 +22,9 @@ function resolveAppUrl() {
 }
 
 function resolveScopes() {
-  const raw = process.env.SCOPES || "write_products,write_metaobjects,write_metaobject_definitions";
+  const raw =
+    process.env.SCOPES ||
+    "write_products,write_metaobjects,write_metaobject_definitions";
   return raw
     .split(",")
     .map((s) => s.trim())
@@ -49,6 +53,26 @@ const shopify = shopifyApp({
   authPathPrefix: "/auth",
   sessionStorage: sessionStorageImpl,
   distribution: AppDistribution.AppStore,
+  billing: {
+    [BASIC_PLAN_NAME]: {
+      lineItems: [
+        {
+          amount: 9.99,
+          currencyCode: "USD",
+          interval: BillingInterval.Every30Days,
+        },
+      ],
+    },
+    [PRO_PLAN_NAME]: {
+      lineItems: [
+        {
+          amount: 19.99,
+          currencyCode: "USD",
+          interval: BillingInterval.Every30Days,
+        },
+      ],
+    },
+  },
   future: {
     expiringOfflineAccessTokens: true,
   },

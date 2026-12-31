@@ -1,5 +1,14 @@
 import type { ProductMappingDTO, RoutineCategory } from "../types/routine";
 
+export interface ShopifyFetchedVariant {
+  id: string;
+  title: string;
+  priceCents: number;
+  compareAtCents: number | null;
+  available: boolean;
+  inventoryQuantity: number | null;
+}
+
 export interface ShopifyFetchedProduct {
   shopifyProductId: string;
   shopifyVariantId: string;
@@ -13,6 +22,8 @@ export interface ShopifyFetchedProduct {
   inventoryQuantity: number | null;
   tags: string[];
   productType: string;
+  collections: string[];
+  variants: ShopifyFetchedVariant[];
 }
 
 const PRODUCTS_QUERY = `#graphql
@@ -29,9 +40,16 @@ const PRODUCTS_QUERY = `#graphql
         featuredImage {
           url
         }
-        variants(first: 1) {
+        collections(first: 5) {
+          nodes {
+            title
+            handle
+          }
+        }
+        variants(first: 5) {
           nodes {
             id
+            title
             price
             compareAtPrice
             availableForSale
@@ -45,11 +63,11 @@ const PRODUCTS_QUERY = `#graphql
 
 export async function fetchShopifyProducts(
   admin: { graphql: (query: string, options?: Record<string, unknown>) => Promise<Response> },
-  limit = 50,
+  limit = 100,
 ): Promise<{ products: ShopifyFetchedProduct[]; error: string | null }> {
   try {
     const response = await admin.graphql(PRODUCTS_QUERY, {
-      variables: { first: limit },
+      variables: { first: Math.min(limit, 100) },
     });
     const json = await response.json();
 
@@ -64,31 +82,55 @@ export async function fetchShopifyProducts(
     const products: ShopifyFetchedProduct[] = [];
 
     for (const node of nodes) {
-      const variant = node.variants?.nodes?.[0];
-      if (!variant) continue;
+      const variantNodes = Array.isArray(node.variants?.nodes) ? node.variants.nodes : [];
+      if (variantNodes.length === 0) continue;
 
-      const priceCents = Math.round(parseFloat(variant.price || "0") * 100);
-      const compareAtCents = variant.compareAtPrice
-        ? Math.round(parseFloat(variant.compareAtPrice) * 100)
-        : null;
+      const parsedVariants: ShopifyFetchedVariant[] = variantNodes.map(
+        (v: {
+          id: string;
+          title?: string;
+          price?: string;
+          compareAtPrice?: string | null;
+          availableForSale?: boolean;
+          inventoryQuantity?: number | null;
+        }) => {
+          const priceCents = Math.round(parseFloat(v.price || "0") * 100);
+          const compareAtCents = v.compareAtPrice
+            ? Math.round(parseFloat(v.compareAtPrice) * 100)
+            : null;
+          return {
+            id: v.id,
+            title: v.title || "Default Title",
+            priceCents: Number.isFinite(priceCents) ? priceCents : 0,
+            compareAtCents:
+              compareAtCents && Number.isFinite(compareAtCents) ? compareAtCents : null,
+            available: Boolean(v.availableForSale),
+            inventoryQuantity:
+              typeof v.inventoryQuantity === "number" ? v.inventoryQuantity : null,
+          };
+        },
+      );
+
+      const primary = parsedVariants[0];
+      const collectionNames = Array.isArray(node.collections?.nodes)
+        ? node.collections.nodes.map((c: { title?: string }) => c.title || "").filter(Boolean)
+        : [];
 
       products.push({
         shopifyProductId: node.id,
-        shopifyVariantId: variant.id,
+        shopifyVariantId: primary.id,
         title: node.title,
         handle: node.handle,
         vendor: node.vendor || "",
         imageUrl: node.featuredImage?.url ?? null,
-        priceCents: Number.isFinite(priceCents) ? priceCents : 0,
-        compareAtCents:
-          compareAtCents && Number.isFinite(compareAtCents) ? compareAtCents : null,
-        available: Boolean(variant.availableForSale),
-        inventoryQuantity:
-          typeof variant.inventoryQuantity === "number"
-            ? variant.inventoryQuantity
-            : null,
+        priceCents: primary.priceCents,
+        compareAtCents: primary.compareAtCents,
+        available: primary.available,
+        inventoryQuantity: primary.inventoryQuantity,
         tags: Array.isArray(node.tags) ? node.tags : [],
         productType: node.productType || "",
+        collections: collectionNames,
+        variants: parsedVariants,
       });
     }
 
@@ -102,12 +144,12 @@ export async function fetchShopifyProducts(
 }
 
 export function inferCategoryFromProduct(product: ShopifyFetchedProduct): RoutineCategory {
-  const haystack = `${product.productType} ${product.tags.join(" ")} ${product.title}`.toLowerCase();
-  if (/(shampoo|conditioner|scalp|hair|curl|mask)/.test(haystack)) return "haircare";
+  const haystack = `${product.productType} ${product.tags.join(" ")} ${product.collections.join(" ")} ${product.title}`.toLowerCase();
+  if (/(shampoo|conditioner|scalp|hair|curl)/.test(haystack)) return "haircare";
   if (/(makeup|tint|blush|lip|mascara|primer|foundation)/.test(haystack)) return "makeup";
-  if (/(protein|whey|creatine|electrolyte|workout|fitness|recovery|magnesium)/.test(haystack)) return "fitness";
-  if (/(beard|shave|grooming|razor|balm|aftershave)/.test(haystack)) return "grooming";
-  if (/(body wash|deodorant|soap|candle|mist|essential|lotion)/.test(haystack)) return "essentials";
+  if (/(protein|whey|creatine|electrolyte|workout|fitness|recovery|magnesium|gym)/.test(haystack)) return "fitness";
+  if (/(beard|shave|grooming|razor|aftershave)/.test(haystack)) return "grooming";
+  if (/(body wash|deodorant|soap|candle|essential|lotion)/.test(haystack)) return "essentials";
   return "skincare";
 }
 
@@ -127,35 +169,44 @@ export function inferSlotFromProduct(product: ShopifyFetchedProduct): string {
   return "treatment";
 }
 
+export function inferTimeOfDayFromSlot(slotType: string): "am" | "pm" | "both" {
+  if (slotType === "spf" || slotType === "primer" || slotType === "complexion" || slotType === "hydration") return "am";
+  if (slotType === "mask" || slotType === "recovery") return "pm";
+  return "both";
+}
+
 export function toProductMappingInput(
   shop: string,
   p: ShopifyFetchedProduct,
+  overrides?: Partial<Pick<ProductMappingDTO, "category" | "goals" | "skinOrHairTypes" | "priority" | "shopifyVariantId" | "priceCents" | "available" | "inventoryQuantity">>,
 ): Omit<ProductMappingDTO, "id"> {
+  const priceCents = overrides?.priceCents ?? p.priceCents;
   const budgetTier =
-    p.priceCents >= 5500 ? "luxury" : p.priceCents >= 3400 ? "mid" : "essential";
+    priceCents >= 5500 ? "luxury" : priceCents >= 3400 ? "mid" : "essential";
+  const slotType = inferSlotFromProduct(p);
 
   return {
     shop,
     shopifyProductId: p.shopifyProductId,
-    shopifyVariantId: p.shopifyVariantId,
+    shopifyVariantId: overrides?.shopifyVariantId ?? p.shopifyVariantId,
     title: p.title,
     handle: p.handle,
     vendor: p.vendor,
     imageUrl: p.imageUrl,
-    priceCents: p.priceCents,
+    priceCents,
     compareAtCents: p.compareAtCents,
     currency: "USD",
-    available: p.available,
-    inventoryQuantity: p.inventoryQuantity,
-    category: inferCategoryFromProduct(p),
-    slotType: inferSlotFromProduct(p),
-    timeOfDay: "both",
-    goals: ["hydration", "minimal"],
-    skinOrHairTypes: ["balanced"],
+    available: overrides?.available ?? p.available,
+    inventoryQuantity: overrides?.inventoryQuantity ?? p.inventoryQuantity,
+    category: overrides?.category ?? inferCategoryFromProduct(p),
+    slotType,
+    timeOfDay: inferTimeOfDayFromSlot(slotType),
+    goals: overrides?.goals ?? ["hydration", "minimal"],
+    skinOrHairTypes: overrides?.skinOrHairTypes ?? ["balanced"],
     budgetTier,
     tags: p.tags,
-    priority: 75,
-    ruleNotes: "Imported from Shopify catalog",
+    priority: overrides?.priority ?? 80,
+    ruleNotes: p.collections.length > 0 ? `Collection: ${p.collections.join(", ")}` : "Imported from Shopify catalog",
     excludeIfTags: [],
   };
 }

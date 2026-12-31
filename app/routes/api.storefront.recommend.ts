@@ -3,15 +3,13 @@ import { z } from "zod";
 import { corsJson, corsPreflight } from "../lib/cors.server";
 import {
   getShopConfig,
-  hasDatabaseConfigured,
   listProductMappings,
   recordAnalyticsEvent,
 } from "../lib/db-service.server";
 import { buildRecommendation } from "../lib/engine.server";
-import { DEMO_SHOP } from "../data/demo-data";
 
 const RecommendSchema = z.object({
-  shop: z.string().min(1).optional(),
+  shop: z.string().min(1, "Missing shop domain"),
   category: z.enum([
     "skincare",
     "makeup",
@@ -29,7 +27,7 @@ const RecommendSchema = z.object({
 
 export async function loader({ request }: LoaderFunctionArgs) {
   if (request.method === "OPTIONS") return corsPreflight();
-  return corsJson({ ok: true, message: "POST JSON payload to generate a personalized routine." });
+  return corsJson({ ok: true, message: "POST JSON payload with shop domain to generate a personalized routine." });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -48,11 +46,22 @@ export async function action({ request }: ActionFunctionArgs) {
       );
     }
 
-    const shop = parsed.data.shop?.trim() || DEMO_SHOP;
+    const shop = parsed.data.shop.trim();
     const [config, products] = await Promise.all([
       getShopConfig(shop),
       listProductMappings(shop),
     ]);
+
+    if (products.length === 0) {
+      return corsJson(
+        {
+          error: "This store has not published any routine products yet.",
+          amSteps: [],
+          pmSteps: [],
+        },
+        404,
+      );
+    }
 
     const result = buildRecommendation(
       products,
@@ -67,7 +76,7 @@ export async function action({ request }: ActionFunctionArgs) {
         autoExcludeOutOfStock: config.autoExcludeOutOfStock,
         budgetFlexibilityPct: config.budgetFlexibilityPct,
         maxStepsPerRoutine: config.maxStepsPerRoutine,
-        isDemoData: !hasDatabaseConfigured() || config.isDemoMode,
+        isDemoData: false,
       },
     );
 
@@ -78,7 +87,10 @@ export async function action({ request }: ActionFunctionArgs) {
       });
     }
 
-    return corsJson(result);
+    return corsJson({
+      ...result,
+      allowProductSwap: config.allowProductSwap,
+    });
   } catch (err) {
     return corsJson(
       { error: err instanceof Error ? err.message : "Failed to generate routine" },

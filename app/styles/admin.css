@@ -1,0 +1,481 @@
+/* RoutineKit Simplified 4-Page Embedded Admin Styles */
+
+.rk-adm-wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 24px 56px;
+}
+
+.rk-adm-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.rk-adm-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--rk-forest);
+}
+
+.rk-adm-sub {
+  margin: 5px 0 0;
+  font-size: 14px;
+  color: var(--rk-ink-muted);
+}
+
+.rk-adm-notice {
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  font-weight: 600;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rk-adm-notice.is-success {
+  background: #e8f4ea;
+  color: #1b5e35;
+  border: 1px solid #c3e2c8;
+}
+
+.rk-adm-notice.is-error {
+  background: #fdf0f0;
+  color: #9e2a2a;
+  border: 1px solid #f2c8c8;
+}
+
+.rk-adm-notice.is-warn {
+  background: #fcf6e6;
+  color: #7c5210;
+  border: 1px solid #ecd6a1;
+}
+
+/* Dashboard Routine Grid */
+.rk-rt-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.rk-rt-card {
+  background: #fff;
+  border: 1px solid var(--rk-border);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--rk-shadow-sm);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rk-rt-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rk-shadow-md);
+}
+
+.rk-rt-banner {
+  height: 112px;
+  position: relative;
+  overflow: hidden;
+  background: var(--rk-sage-tint);
+}
+
+.rk-rt-banner img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rk-rt-banner-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.rk-rt-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.rk-rt-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--rk-ink-muted);
+}
+
+.rk-rt-actions {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #eef2ee;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Empty State */
+.rk-empty-hero {
+  background: #fff;
+  border: 1.5px dashed var(--rk-border-strong);
+  border-radius: 22px;
+  padding: 48px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.rk-empty-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--rk-sage-tint);
+  color: var(--rk-forest);
+  display: grid;
+  place-items: center;
+}
+
+/* 4-Step Wizard */
+.rk-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.rk-step-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid var(--rk-border);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.rk-step-pill.is-active {
+  border-color: var(--rk-forest);
+  background: var(--rk-sage-tint);
+}
+
+.rk-step-pill.is-done {
+  border-color: #9ec0a3;
+}
+
+.rk-step-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: #edf2ed;
+  color: var(--rk-forest);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.rk-step-pill.is-active .rk-step-num,
+.rk-step-pill.is-done .rk-step-num {
+  background: var(--rk-forest);
+  color: #fff;
+}
+
+.rk-step-label strong {
+  display: block;
+  font-size: 13px;
+  color: var(--rk-ink);
+}
+
+.rk-step-label span {
+  display: block;
+  font-size: 11px;
+  color: var(--rk-ink-muted);
+}
+
+/* Category Cards (Step 1) */
+.rk-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.rk-cat-card {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid var(--rk-border);
+  background: #fff;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.rk-cat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--rk-shadow-md);
+}
+
+.rk-cat-card.is-selected {
+  border-color: var(--rk-forest);
+  box-shadow: 0 0 0 3px rgba(27, 59, 43, 0.14);
+}
+
+.rk-cat-img {
+  height: 148px;
+  position: relative;
+  overflow: hidden;
+}
+
+.rk-cat-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rk-cat-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--rk-forest);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+.rk-cat-info {
+  padding: 14px 16px;
+}
+
+.rk-cat-info strong {
+  display: block;
+  font-size: 15.5px;
+  color: var(--rk-forest);
+  margin-bottom: 3px;
+}
+
+.rk-cat-info span {
+  display: block;
+  font-size: 12.5px;
+  color: var(--rk-ink-muted);
+  line-height: 1.4;
+}
+
+/* Product Selection Grid (Step 3) */
+.rk-prod-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.rk-prod-card {
+  border-radius: 16px;
+  border: 1.5px solid var(--rk-border);
+  background: #fff;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.rk-prod-card.is-selected {
+  border-color: var(--rk-forest);
+  background: #f6faf6;
+  box-shadow: 0 0 0 2px rgba(27, 59, 43, 0.1);
+}
+
+.rk-prod-thumb {
+  height: 150px;
+  background: #f2f5f2;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.rk-prod-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rk-prod-match {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(27, 59, 43, 0.9);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rk-prod-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+
+/* Templates Gallery */
+.rk-tmpl-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.rk-tmpl-card {
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--rk-border);
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  box-shadow: var(--rk-shadow-sm);
+}
+
+.rk-tmpl-img {
+  height: 190px;
+  position: relative;
+  overflow: hidden;
+}
+
+.rk-tmpl-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rk-tmpl-lock {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(20, 34, 27, 0.85);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+/* Plans Grid */
+.rk-plans-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+}
+
+.rk-plan-card {
+  background: #fff;
+  border: 1.5px solid var(--rk-border);
+  border-radius: 22px;
+  padding: 26px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: var(--rk-shadow-sm);
+}
+
+.rk-plan-card.is-popular {
+  border-color: var(--rk-forest);
+  box-shadow: 0 18px 40px rgba(27, 59, 43, 0.12);
+}
+
+.rk-plan-card.is-current {
+  background: #f5faf5;
+  border-color: #2f6b47;
+}
+
+.rk-plan-price {
+  font-size: 38px;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  color: var(--rk-forest);
+  line-height: 1;
+}
+
+.rk-plan-price span {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--rk-ink-muted);
+}
+
+.rk-plan-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13.5px;
+}
+
+.rk-plan-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--rk-ink);
+}
+
+.rk-wizard-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rk-border);
+}
+
+@media (max-width: 960px) {
+  .rk-stepper {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rk-cat-grid,
+  .rk-tmpl-grid,
+  .rk-plans-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .rk-adm-wrap {
+    padding: 16px 14px 40px;
+  }
+  .rk-stepper,
+  .rk-cat-grid,
+  .rk-tmpl-grid,
+  .rk-plans-grid {
+    grid-template-columns: 1fr;
+  }
+}
