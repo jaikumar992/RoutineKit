@@ -77,5 +77,10 @@ redirect_urls = [
   "https://routinekit-inky.vercel.app/api/auth/callback"
 ]
 
+[app_proxy]
+url = "https://routinekit-inky.vercel.app/api/storefront"
+subpath = "routinekit"
+prefix = "apps"
+
 [build]
 automatically_update_urls_on_dev = true

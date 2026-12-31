@@ -14,8 +14,8 @@ import adminCss from "../styles/admin.css?url";
 export const links = () => [{ rel: "stylesheet", href: adminCss }];
 
 export const loader = async ({ request }: LoaderFunctionArgs) => {
-  const { billing } = await authenticate.admin(request);
-  const billingStatus = await getShopBillingStatus(billing);
+  const { session, billing } = await authenticate.admin(request);
+  const billingStatus = await getShopBillingStatus(billing, session.shop);
 
   return {
     planId: billingStatus.planId,

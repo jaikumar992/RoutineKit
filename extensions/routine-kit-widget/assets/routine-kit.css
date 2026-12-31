@@ -1,8 +1,45 @@
-.rk-widget-mount[data-layout="floating"] {
-  position: fixed;
-  right: 22px;
-  bottom: 22px;
-  z-index: 9990;
+.rk-section-block {
+  background: var(--rk-bg, #faf8f3);
+  color: var(--rk-text, #16281e);
+  border-radius: var(--rk-radius, 20px);
+  padding: var(--rk-pad-y, 40px) 28px;
+  border: 1px solid rgba(27, 59, 43, 0.12);
+  margin: 18px auto;
+  max-width: 1200px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.rk-section-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.rk-layout-centered .rk-section-inner {
+  flex-direction: column;
+  text-align: center;
+}
+
+.rk-layout-minimal {
+  padding: 20px 24px;
+}
+
+.rk-section-heading {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 32px);
+  line-height: 1.15;
+  color: var(--rk-text, #16281e);
+  font-weight: 600;
+}
+
+.rk-section-subtitle {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  opacity: 0.78;
+  max-width: 560px;
 }
 
 .rk-trigger-btn {
@@ -12,30 +49,47 @@
   padding: 13px 24px;
   border-radius: 999px;
   border: none;
+  background: var(--rk-primary, #1b3b2b);
+  color: #ffffff;
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: 0 12px 28px rgba(27, 59, 43, 0.22);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
 
 .rk-trigger-btn:hover {
-  transform: translateY(-2px);
+  transform: translateY(-1px);
   opacity: 0.94;
+}
+
+.rk-trigger-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .rk-trigger-dot {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #a8c0aa;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.rk-instance-notice {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fcf6e8;
+  color: #7c5210;
+  font-size: 12.5px;
+  border: 1px solid #ecd6a1;
 }
 
 .rk-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(20, 34, 27, 0.48);
+  background: rgba(20, 34, 27, 0.52);
   backdrop-filter: blur(6px);
   display: flex;
   align-items: center;
@@ -49,24 +103,23 @@
 
 .rk-modal {
   width: 100%;
-  max-width: 660px;
+  max-width: 680px;
   max-height: 90vh;
-  background: #faf8f3;
-  color: #16281e;
-  border-radius: 22px;
-  border: 1px solid #d9e2da;
-  box-shadow: 0 30px 70px rgba(20, 34, 27, 0.28);
+  background: var(--rk-bg, #faf8f3);
+  color: var(--rk-text, #16281e);
+  border-radius: var(--rk-radius, 20px);
+  border: 1px solid rgba(27, 59, 43, 0.14);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.28);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .rk-modal-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 20px 24px 14px;
+  padding: 20px 24px 12px;
 }
 
 .rk-modal-eyebrow {
@@ -74,31 +127,29 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #7a9b7e;
+  opacity: 0.65;
 }
 
 .rk-modal-title {
   margin: 4px 0 0;
-  font-size: 22px;
+  font-size: 21px;
   font-weight: 600;
-  color: #1b3b2b;
 }
 
 .rk-close-btn {
   width: 34px;
   height: 34px;
   border-radius: 999px;
-  border: 1px solid #d3ddd4;
+  border: 1px solid rgba(0, 0, 0, 0.14);
   background: #fff;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
-  color: #1b3b2b;
 }
 
 .rk-progress-track {
   height: 4px;
-  background: #e4ebe4;
+  background: rgba(0, 0, 0, 0.08);
   margin: 0 24px;
   border-radius: 999px;
   overflow: hidden;
@@ -106,7 +157,7 @@
 
 .rk-progress-bar {
   height: 100%;
-  background: #1b3b2b;
+  background: var(--rk-primary, #1b3b2b);
   transition: width 0.25s ease;
 }
 
@@ -120,13 +171,12 @@
   margin: 0 0 6px;
   font-size: 18px;
   font-weight: 600;
-  color: #16281e;
 }
 
 .rk-q-desc {
   margin: 0 0 16px;
   font-size: 13.5px;
-  color: #5c6f63;
+  opacity: 0.72;
 }
 
 .rk-option-grid {
@@ -138,37 +188,26 @@
 .rk-option-card {
   padding: 14px;
   border-radius: 14px;
-  border: 1.5px solid #d9e2da;
+  border: 1.5px solid rgba(0, 0, 0, 0.12);
   background: #fff;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .rk-option-card.is-selected {
-  border-color: #1b3b2b;
-  background: #ebf2eb;
-}
-
-.rk-option-card strong {
-  display: block;
-  font-size: 14px;
-  color: #1b3b2b;
-}
-
-.rk-option-card small {
-  display: block;
-  font-size: 12px;
-  color: #5c6f63;
-  margin-top: 2px;
+  border-color: var(--rk-primary, #1b3b2b);
+  background: rgba(27, 59, 43, 0.08);
 }
 
 .rk-tabs {
   display: inline-flex;
-  gap: 6px;
+  gap: 4px;
   padding: 4px;
   border-radius: 999px;
-  background: #e9efe9;
+  background: rgba(0, 0, 0, 0.06);
   margin-bottom: 14px;
 }
 
@@ -180,54 +219,64 @@
   font-size: 12.5px;
   font-weight: 600;
   cursor: pointer;
-  color: #1b3b2b;
 }
 
 .rk-tab-btn.is-active {
-  background: #1b3b2b;
+  background: var(--rk-primary, #1b3b2b);
   color: #fff;
 }
 
 .rk-step-card {
   display: flex;
-  justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 12px 14px;
+  padding: 12px;
   border-radius: 14px;
   background: #fff;
-  border: 1px solid #dfe7e0;
+  border: 1px solid rgba(0, 0, 0, 0.08);
   margin-bottom: 10px;
+}
+
+.rk-step-img {
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #f2f4f2;
+}
+
+.rk-step-info {
+  flex: 1;
+  min-width: 0;
 }
 
 .rk-step-meta {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
-  color: #7a9b7e;
+  opacity: 0.65;
 }
 
 .rk-step-title {
   font-size: 14px;
   font-weight: 600;
-  color: #16281e;
 }
 
 .rk-step-reason {
   font-size: 12px;
-  color: #5c6f63;
+  opacity: 0.72;
 }
 
 .rk-swap-btn {
   margin-top: 6px;
   padding: 4px 10px;
   border-radius: 999px;
-  border: 1px solid #c7d5c9;
+  border: 1px solid rgba(0, 0, 0, 0.16);
   background: transparent;
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  color: #1b3b2b;
 }
 
 .rk-modal-footer {
@@ -235,8 +284,8 @@
   justify-content: space-between;
   align-items: center;
   gap: 10px;
-  padding: 14px 24px 20px;
-  border-top: 1px solid #e1e9e1;
+  padding: 14px 24px 16px;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
   background: #fff;
 }
 
@@ -244,7 +293,7 @@
   padding: 11px 22px;
   border-radius: 999px;
   border: none;
-  background: #1b3b2b;
+  background: var(--rk-primary, #1b3b2b);
   color: #fff;
   font-size: 13.5px;
   font-weight: 600;
@@ -254,12 +303,19 @@
 .rk-btn-secondary {
   padding: 10px 18px;
   border-radius: 999px;
-  border: 1px solid #c7d5c9;
+  border: 1px solid rgba(0, 0, 0, 0.16);
   background: #fff;
-  color: #1b3b2b;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.rk-powered {
+  text-align: center;
+  font-size: 11px;
+  padding: 0 0 12px;
+  background: #fff;
+  opacity: 0.6;
 }
 
 @media (max-width: 560px) {

@@ -35,7 +35,7 @@ import {
   type ShopifyFetchedProduct,
 } from "../lib/shopify-products.server";
 import { getShopBillingStatus } from "../lib/billing.server";
-import { isTemplateAllowed } from "../lib/plans";
+import { buildThemeEditorDeepLink, isTemplateAllowed } from "../lib/plans";
 import {
   CATEGORY_PRESETS,
   getCategoryPreset,
@@ -60,7 +60,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     fetchShopifyProducts(admin, 100),
     listRoutines(shop),
     getShopConfig(shop),
-    getShopBillingStatus(billing),
+    getShopBillingStatus(billing, shop),
   ]);
 
   const existingRoutine = editId
@@ -100,6 +100,8 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     routinesCount: routines.length,
     planId: billingStatus.planId,
     planName: billingStatus.plan.name,
+    isDemoPlanActive: billingStatus.isDemoPlanActive,
+    themeEditorUrl: buildThemeEditorDeepLink(shop, process.env.SHOPIFY_API_KEY),
     limits: {
       maxRoutines: Number.isFinite(billingStatus.plan.maxRoutines)
         ? billingStatus.plan.maxRoutines
@@ -146,7 +148,7 @@ export const action = async ({ request }: ActionFunctionArgs) => {
 
   // Server-side plan enforcement (never trust client checks alone)
   const [billingStatus, existingRoutines] = await Promise.all([
-    getShopBillingStatus(billing),
+    getShopBillingStatus(billing, shop),
     listRoutines(shop),
   ]);
   const { plan, planId } = billingStatus;
@@ -494,11 +496,21 @@ export default function RoutineBuilderWizard() {
       )}
 
       {fetcher.data?.ok && (
-        <div className="rk-adm-notice is-success">
+        <div className="rk-adm-notice is-success" style={{ flexWrap: "wrap" }}>
           <span>{fetcher.data.message}</span>
-          <Link to="/app" className="rk-btn rk-btn-primary rk-btn-sm">
-            View on Dashboard
-          </Link>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <a
+              href={data.themeEditorUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rk-btn rk-btn-primary rk-btn-sm"
+            >
+              Add to Storefront
+            </a>
+            <Link to="/app" className="rk-btn rk-btn-secondary rk-btn-sm">
+              View on Dashboard
+            </Link>
+          </div>
         </div>
       )}
 

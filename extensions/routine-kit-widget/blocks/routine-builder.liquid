@@ -1,66 +1,94 @@
 {%- comment -%}
-  RoutineKit — Personal Routine Builder Theme App Extension Block
-  Embeds the "Find My Routine" button and interactive multi-step quiz drawer.
+  RoutineKit — Multi-Instance Theme App Extension Block
+  Supports multiple independent routine sections across the same or different pages.
+  Uses Shopify App Proxy (/apps/routinekit) by default for secure storefront access.
 {%- endcomment -%}
 
-<div
-  class="rk-widget-mount"
+<section
+  class="rk-section-block rk-layout-{{ block.settings.layout }}"
   data-rk-widget
+  data-rk-instance="{{ block.id }}"
   data-shop="{{ shop.permanent_domain }}"
-  data-api-base="{{ block.settings.api_base_url }}"
-  data-button-label="{{ block.settings.button_label | escape }}"
+  data-routine-id="{{ block.settings.routine_id | escape }}"
+  data-api-base="{{ block.settings.api_base_url | escape }}"
   data-primary-color="{{ block.settings.primary_color }}"
   data-bg-color="{{ block.settings.background_color }}"
-  data-layout="{{ block.settings.placement }}"
+  data-text-color="{{ block.settings.text_color }}"
+  style="
+    --rk-primary: {{ block.settings.primary_color }};
+    --rk-bg: {{ block.settings.background_color }};
+    --rk-text: {{ block.settings.text_color }};
+    --rk-radius: {{ block.settings.border_radius }}px;
+    --rk-pad-y: {{ block.settings.padding_y }}px;
+  "
 >
-  <button
-    type="button"
-    class="rk-trigger-btn"
-    data-rk-open
-    style="background: {{ block.settings.primary_color }}; color: #ffffff;"
-  >
-    <span class="rk-trigger-dot"></span>
-    <span>{{ block.settings.button_label }}</span>
-  </button>
-</div>
-
-<div class="rk-modal-backdrop" data-rk-modal hidden aria-hidden="true">
-  <div class="rk-modal" role="dialog" aria-modal="true" aria-label="Personal Routine Builder">
-    <div class="rk-modal-header">
-      <div>
-        <div class="rk-modal-eyebrow">Personal Routine Builder</div>
-        <h2 class="rk-modal-title" data-rk-title>{{ block.settings.heading }}</h2>
-      </div>
-      <button type="button" class="rk-close-btn" data-rk-close aria-label="Close">×</button>
+  <div class="rk-section-inner">
+    <div class="rk-section-copy">
+      <h2 class="rk-section-heading">{{ block.settings.heading }}</h2>
+      {%- if block.settings.subtitle != blank -%}
+        <p class="rk-section-subtitle">{{ block.settings.subtitle }}</p>
+      {%- endif -%}
     </div>
 
-    <div class="rk-progress-track">
-      <div class="rk-progress-bar" data-rk-progress style="width: 25%;"></div>
-    </div>
-
-    <div class="rk-modal-body" data-rk-body>
-      <!-- Steps rendered dynamically by routine-kit.js -->
-    </div>
-
-    <div class="rk-modal-footer" data-rk-footer>
-      <button type="button" class="rk-btn-secondary" data-rk-back>Back</button>
-      <button type="button" class="rk-btn-primary" data-rk-next>Next Step</button>
+    <div class="rk-section-action">
+      <button type="button" class="rk-trigger-btn" data-rk-open>
+        <span class="rk-trigger-dot"></span>
+        <span>{{ block.settings.button_label }}</span>
+      </button>
     </div>
   </div>
-</div>
+
+  <div class="rk-instance-notice" data-rk-notice hidden></div>
+
+  <div class="rk-modal-backdrop" data-rk-modal hidden aria-hidden="true">
+    <div class="rk-modal" role="dialog" aria-modal="true" aria-label="{{ block.settings.heading | escape }}">
+      <div class="rk-modal-header">
+        <div>
+          <div class="rk-modal-eyebrow" data-rk-eyebrow>Personal Routine</div>
+          <h2 class="rk-modal-title" data-rk-title>{{ block.settings.heading }}</h2>
+        </div>
+        <button type="button" class="rk-close-btn" data-rk-close aria-label="Close">×</button>
+      </div>
+
+      <div class="rk-progress-track">
+        <div class="rk-progress-bar" data-rk-progress style="width: 25%;"></div>
+      </div>
+
+      <div class="rk-modal-body" data-rk-body></div>
+
+      <div class="rk-modal-footer" data-rk-footer>
+        <button type="button" class="rk-btn-secondary" data-rk-back>Back</button>
+        <button type="button" class="rk-btn-primary" data-rk-next>Next Step</button>
+      </div>
+      <div class="rk-powered" data-rk-powered>Powered by RoutineKit</div>
+    </div>
+  </div>
+</section>
 
 {% schema %}
 {
-  "name": "Find My Routine",
+  "name": "RoutineKit",
   "target": "section",
   "stylesheet": "routine-kit.css",
   "javascript": "routine-kit.js",
   "settings": [
     {
       "type": "text",
+      "id": "routine_id",
+      "label": "Published Routine ID or Slug",
+      "info": "Copy the ID shown on your RoutineKit Dashboard card (leave blank to use your default published routine)."
+    },
+    {
+      "type": "text",
       "id": "heading",
-      "label": "Quiz Heading",
-      "default": "Build Your Personal Routine"
+      "label": "Section Heading",
+      "default": "Find Your Personal Routine"
+    },
+    {
+      "type": "textarea",
+      "id": "subtitle",
+      "label": "Subtitle",
+      "default": "Answer a few quick questions to get personalized product picks tailored to your goals and budget."
     },
     {
       "type": "text",
@@ -69,32 +97,59 @@
       "default": "Find My Routine"
     },
     {
-      "type": "text",
-      "id": "api_base_url",
-      "label": "RoutineKit App URL",
-      "info": "Your deployed RoutineKit URL (e.g. https://your-app.vercel.app)"
-    },
-    {
       "type": "color",
       "id": "primary_color",
-      "label": "Primary Color",
+      "label": "Button / Accent Color",
       "default": "#1B3B2B"
     },
     {
       "type": "color",
       "id": "background_color",
-      "label": "Surface Background",
+      "label": "Background Color",
       "default": "#FAF8F3"
     },
     {
+      "type": "color",
+      "id": "text_color",
+      "label": "Text Color",
+      "default": "#16281E"
+    },
+    {
       "type": "select",
-      "id": "placement",
-      "label": "Button Style",
+      "id": "layout",
+      "label": "Layout",
       "options": [
-        { "value": "inline", "label": "Inline Section Button" },
-        { "value": "floating", "label": "Floating Corner Button" }
+        { "value": "centered", "label": "Centered Banner" },
+        { "value": "split", "label": "Split (Text Left, Button Right)" },
+        { "value": "minimal", "label": "Minimal Compact Card" }
       ],
-      "default": "inline"
+      "default": "split"
+    },
+    {
+      "type": "range",
+      "id": "padding_y",
+      "label": "Vertical Spacing",
+      "min": 16,
+      "max": 80,
+      "step": 4,
+      "unit": "px",
+      "default": 40
+    },
+    {
+      "type": "range",
+      "id": "border_radius",
+      "label": "Corner Radius",
+      "min": 0,
+      "max": 32,
+      "step": 2,
+      "unit": "px",
+      "default": 20
+    },
+    {
+      "type": "text",
+      "id": "api_base_url",
+      "label": "Custom API URL (Optional)",
+      "info": "Leave blank to use the built-in Shopify App Proxy (/apps/routinekit)."
     }
   ]
 }

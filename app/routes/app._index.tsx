@@ -2,7 +2,9 @@ import { Link, useFetcher, useLoaderData } from "react-router";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router";
 import {
   BarChart3,
+  Copy,
   Crown,
+  ExternalLink,
   Layers,
   Lock,
   Pencil,
@@ -24,13 +26,14 @@ import { boundary } from "@shopify/shopify-app-react-router/server";
 import { authenticate } from "../shopify.server";
 import {
   deleteRoutine,
+  duplicateRoutine,
   getAnalyticsOverview,
   listProductMappings,
   listRoutines,
   updateRoutine,
 } from "../lib/db-service.server";
 import { getShopBillingStatus } from "../lib/billing.server";
-import { formatLimit } from "../lib/plans";
+import { buildThemeEditorDeepLink, formatLimit } from "../lib/plans";
 import { getCategoryPreset } from "../data/category-presets";
 import { formatMoney } from "../data/demo-data";
 import adminCss from "../styles/admin.css?url";
@@ -45,7 +48,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     listRoutines(shop),
     listProductMappings(shop),
     getAnalyticsOverview(shop),
-    getShopBillingStatus(billing),
+    getShopBillingStatus(billing, shop),
   ]);
 
   return {
@@ -55,9 +58,14 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
     analytics,
     planId: billingStatus.planId,
     planName: billingStatus.plan.name,
+    isDemoPlanActive: billingStatus.isDemoPlanActive,
+    themeEditorUrl: buildThemeEditorDeepLink(shop, process.env.SHOPIFY_API_KEY),
     limits: {
       maxRoutines: Number.isFinite(billingStatus.plan.maxRoutines)
         ? billingStatus.plan.maxRoutines
+        : null,
+      maxStorefrontInstances: Number.isFinite(billingStatus.plan.maxStorefrontInstances)
+        ? billingStatus.plan.maxStorefrontInstances
         : null,
       maxProducts: Number.isFinite(billingStatus.plan.maxProducts)
         ? billingStatus.plan.maxProducts
@@ -68,7 +76,7 @@ export const loader = async ({ request }: LoaderFunctionArgs) => {
 };
 
 export const action = async ({ request }: ActionFunctionArgs) => {
-  const { session } = await authenticate.admin(request);
+  const { session, billing } = await authenticate.admin(request);
   const shop = session.shop;
   const formData = await request.formData();
   const intent = String(formData.get("intent") || "");
@@ -77,6 +85,24 @@ export const action = async ({ request }: ActionFunctionArgs) => {
   if (intent === "delete" && routineId) {
     await deleteRoutine(shop, routineId);
     return { ok: true, message: "Routine deleted." };
+  }
+
+  if (intent === "duplicate" && routineId) {
+    const [billingStatus, existing] = await Promise.all([
+      getShopBillingStatus(billing, shop),
+      listRoutines(shop),
+    ]);
+    if (existing.length >= billingStatus.plan.maxRoutines) {
+      return {
+        ok: false,
+        message: `Your ${billingStatus.plan.name} plan allows up to ${billingStatus.plan.maxRoutines} routine${billingStatus.plan.maxRoutines === 1 ? "" : "s"}. Upgrade to duplicate.`,
+      };
+    }
+    const copy = await duplicateRoutine(shop, routineId);
+    return {
+      ok: Boolean(copy),
+      message: copy ? `Duplicated as "${copy.title}".` : "Could not duplicate routine.",
+    };
   }
 
   if (intent === "toggle-status" && routineId) {
@@ -103,6 +129,8 @@ export default function DashboardPage() {
     analytics,
     planId,
     planName,
+    isDemoPlanActive,
+    themeEditorUrl,
     limits,
   } = useLoaderData<typeof loader>();
   const fetcher = useFetcher<typeof action>();
@@ -118,20 +146,25 @@ export default function DashboardPage() {
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <h1 className="rk-adm-title">Dashboard</h1>
             <Link to="/app/plans" className="rk-badge rk-badge-sage" style={{ textDecoration: "none" }}>
-              <Crown size={12} /> {planName} Plan
+              <Crown size={12} /> {planName} Plan{isDemoPlanActive ? " (Demo)" : ""}
             </Link>
           </div>
           <p className="rk-adm-sub">
-            Overview of your live routines, connected Shopify products, and real storefront performance.
+            Manage multiple independent routines and add them straight to your Shopify storefront.
           </p>
         </div>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link to="/app/templates" className="rk-btn rk-btn-secondary">
-            Templates
-          </Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <a
+            href={themeEditorUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rk-btn rk-btn-secondary"
+          >
+            <ExternalLink size={14} /> Add to Storefront
+          </a>
           {routineLimitReached ? (
             <Link to="/app/plans" className="rk-btn rk-btn-primary">
-              <Crown size={15} /> Upgrade to Create More
+              <Crown size={15} /> Upgrade Plan
             </Link>
           ) : (
             <Link to="/app/routines" className="rk-btn rk-btn-primary">
@@ -152,7 +185,7 @@ export default function DashboardPage() {
         <div className="rk-card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
             <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--rk-ink-muted)" }}>
-              Routines
+              Active Routines
             </span>
             <Layers size={16} color="var(--rk-forest)" />
           </div>
@@ -163,25 +196,22 @@ export default function DashboardPage() {
             </span>
           </div>
           <div style={{ fontSize: 12, color: "var(--rk-ink-muted)", marginTop: 4 }}>
-            {publishedCount} published live
+            {publishedCount} published · {limits.maxStorefrontInstances === null ? "∞" : limits.maxStorefrontInstances} storefront block{limits.maxStorefrontInstances === 1 ? "" : "s"}
           </div>
         </div>
 
         <div className="rk-card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
             <span style={{ fontSize: 12.5, fontWeight: 600, color: "var(--rk-ink-muted)" }}>
-              Connected Products
+              Mapped Products
             </span>
             <ShoppingBag size={16} color="var(--rk-forest)" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 750, color: "var(--rk-forest)" }}>
             {mappedProductsCount}
-            <span style={{ fontSize: 14, fontWeight: 500, color: "var(--rk-ink-muted)", marginLeft: 4 }}>
-              / {limits.maxProducts === null ? "∞" : formatLimit(limits.maxProducts)}
-            </span>
           </div>
           <div style={{ fontSize: 12, color: "var(--rk-ink-muted)", marginTop: 4 }}>
-            Synced from Shopify Admin
+            Max {limits.maxProducts === null ? "∞" : limits.maxProducts} per routine
           </div>
         </div>
 
@@ -196,7 +226,7 @@ export default function DashboardPage() {
             {analytics.kpis.quizCompletions.toLocaleString()}
           </div>
           <div style={{ fontSize: 12, color: "var(--rk-ink-muted)", marginTop: 4 }}>
-            {analytics.kpis.savedRoutines} saved by shoppers
+            {analytics.kpis.savedRoutines} saved routines
           </div>
         </div>
 
@@ -216,11 +246,11 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Active Routines Section */}
+      {/* Routines Grid */}
       <div style={{ marginBottom: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
           <h2 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "var(--rk-forest)" }}>
-            Active Routines
+            Your Routines
           </h2>
           {routines.length > 0 && !routineLimitReached && (
             <Link to="/app/routines" className="rk-btn rk-btn-secondary rk-btn-sm">
@@ -238,16 +268,15 @@ export default function DashboardPage() {
               Create your first automatic routine
             </h3>
             <p style={{ margin: 0, maxWidth: 460, fontSize: 14, color: "var(--rk-ink-muted)", lineHeight: 1.55 }}>
-              Pick a category, confirm a few quick questions, select real products
-              from your Shopify store, and publish — RoutineKit builds the quiz
-              and recommendation logic automatically.
+              Choose a category, answer quick dropdown questions, select real Shopify
+              products, and publish — then click <strong>Add to Storefront</strong>.
             </p>
             <div style={{ display: "flex", gap: 10, marginTop: 8, flexWrap: "wrap", justifyContent: "center" }}>
               <Link to="/app/routines" className="rk-btn rk-btn-primary">
                 <Plus size={15} /> Create Routine
               </Link>
               <Link to="/app/templates" className="rk-btn rk-btn-secondary">
-                Browse 6 Templates
+                Browse Templates
               </Link>
             </div>
           </div>
@@ -275,12 +304,15 @@ export default function DashboardPage() {
                       <h3 style={{ margin: 0, fontSize: 16.5, color: "var(--rk-forest)" }}>
                         {rt.title}
                       </h3>
+                      <div style={{ fontSize: 11.5, color: "var(--rk-ink-muted)", marginTop: 4, fontFamily: "monospace" }}>
+                        ID: {rt.slug}
+                      </div>
                     </div>
                     <div className="rk-rt-meta">
-                      <span>{rt.steps.length} routine steps</span>
+                      <span>{rt.steps.length} products</span>
                       <span>Updated {new Date(rt.updatedAt).toLocaleDateString()}</span>
                     </div>
-                    <div className="rk-rt-actions">
+                    <div className="rk-rt-actions" style={{ flexWrap: "wrap" }}>
                       <Link
                         to={`/app/routines?id=${rt.id}`}
                         className="rk-btn rk-btn-secondary rk-btn-sm"
@@ -288,6 +320,18 @@ export default function DashboardPage() {
                       >
                         <Pencil size={13} /> Edit
                       </Link>
+                      <fetcher.Form method="post">
+                        <input type="hidden" name="intent" value="duplicate" />
+                        <input type="hidden" name="routineId" value={rt.id} />
+                        <button
+                          type="submit"
+                          className="rk-btn rk-btn-ghost rk-btn-sm"
+                          title="Duplicate routine"
+                          disabled={routineLimitReached}
+                        >
+                          <Copy size={13} />
+                        </button>
+                      </fetcher.Form>
                       <fetcher.Form method="post">
                         <input type="hidden" name="intent" value="toggle-status" />
                         <input type="hidden" name="routineId" value={rt.id} />
@@ -336,8 +380,8 @@ export default function DashboardPage() {
           </div>
           {analytics.timeseries.every((p) => p.completions === 0 && p.cartAdds === 0) ? (
             <div className="rk-empty">
-              No storefront quiz activity yet. Publish a routine and add the{" "}
-              <strong>Find My Routine</strong> block in your Shopify Theme Editor to start tracking real conversions.
+              No storefront quiz activity yet. Publish a routine and click{" "}
+              <strong>Add to Storefront</strong> to place it on any Shopify theme page.
             </div>
           ) : (
             <div style={{ width: "100%", height: 240 }}>
@@ -395,7 +439,7 @@ export default function DashboardPage() {
                 Detailed Funnel &amp; Revenue Analytics
               </strong>
               <div style={{ fontSize: 12.5, color: "var(--rk-ink-muted)" }}>
-                Available on the Pro plan ({planId === "free" ? "currently Free" : "currently Basic"}).
+                Available on Pro ({planId === "free" ? "currently Free" : "currently Basic"}).
               </div>
             </div>
           </div>

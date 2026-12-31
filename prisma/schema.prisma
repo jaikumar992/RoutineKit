@@ -54,6 +54,7 @@ model ShopConfig {
   quizIntroSubtitle     String   @default("Answer a few quick questions to get a curated morning and evening regimen tailored to your goals.")
   contactEmail          String?
   isDemoMode            Boolean  @default(false)
+  demoPlan              String?  // Development-only override (free | basic | pro) for allowlisted test shops
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 }

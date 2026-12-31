@@ -1,3 +1,4 @@
+import prisma from "../db.server";
 import {
   BASIC_PLAN_NAME,
   PRO_PLAN_NAME,
@@ -18,10 +19,28 @@ export interface ShopBillingStatus {
   plan: PlanDefinition;
   activeSubscription: ActiveSubscriptionInfo | null;
   billingError: string | null;
+  isDemoPlanActive: boolean;
+  demoSwitcherAllowed: boolean;
 }
 
 export function isBillingTestMode(): boolean {
   return process.env.SHOPIFY_BILLING_TEST !== "false" && process.env.NODE_ENV !== "production";
+}
+
+/**
+ * Strictly restricts temporary demo plan switching to explicitly allowlisted
+ * development shops. Production merchants on any other shop can NEVER bypass
+ * Shopify Billing.
+ */
+export function isDemoPlanAllowedForShop(shop: string): boolean {
+  if (process.env.DEMO_PLAN_ENABLED === "false") return false;
+  const normalized = shop.trim().toLowerCase();
+  const allowRaw = process.env.DEMO_PLAN_SHOPS || "routinekit.myshopify.com";
+  const allowlist = allowRaw
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  return allowlist.includes(normalized);
 }
 
 interface BillingCheckResult {
@@ -41,14 +60,70 @@ interface ShopifyBillingHelper {
   }) => Promise<BillingCheckResult>;
 }
 
+export async function setDemoPlanForShop(
+  shop: string,
+  planId: PlanId,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isDemoPlanAllowedForShop(shop)) {
+    return {
+      ok: false,
+      error: "Demo plan switching is restricted to authorized development stores.",
+    };
+  }
+  await prisma.shopConfig.upsert({
+    where: { shop },
+    update: { demoPlan: planId },
+    create: {
+      shop,
+      storeName: shop.replace(/\.myshopify\.com$/i, "") || "My Shopify Store",
+      demoPlan: planId,
+      isDemoMode: false,
+    },
+  });
+  return { ok: true };
+}
+
+export async function clearDemoPlanForShop(shop: string): Promise<void> {
+  if (!isDemoPlanAllowedForShop(shop)) return;
+  await prisma.shopConfig.updateMany({
+    where: { shop },
+    data: { demoPlan: null },
+  });
+}
+
 /**
- * Checks the shop's active Shopify App Subscription via the official Shopify Billing API.
- * Never simulates paid plans — if no active subscription is returned by Shopify,
- * the shop is safely treated as Free.
+ * Resolves the shop's active plan entitlement.
+ * - For authorized dev shops with a persisted demoPlan in Neon, returns that demo plan.
+ * - For all other shops (production), verifies via official Shopify Billing API.
  */
 export async function getShopBillingStatus(
   billing: ShopifyBillingHelper,
+  shop?: string,
 ): Promise<ShopBillingStatus> {
+  const demoSwitcherAllowed = shop ? isDemoPlanAllowedForShop(shop) : false;
+
+  if (shop && demoSwitcherAllowed) {
+    try {
+      const cfg = await prisma.shopConfig.findUnique({
+        where: { shop },
+        select: { demoPlan: true },
+      });
+      if (cfg?.demoPlan === "free" || cfg?.demoPlan === "basic" || cfg?.demoPlan === "pro") {
+        const plan = getPlanById(cfg.demoPlan);
+        return {
+          planId: plan.id,
+          plan,
+          activeSubscription: null,
+          billingError: null,
+          isDemoPlanActive: true,
+          demoSwitcherAllowed: true,
+        };
+      }
+    } catch {
+      // fall through to real Shopify billing check
+    }
+  }
+
   try {
     const result = await billing.check({
       plans: [BASIC_PLAN_NAME, PRO_PLAN_NAME],
@@ -70,6 +145,8 @@ export async function getShopBillingStatus(
           test: Boolean(proSub.test),
         },
         billingError: null,
+        isDemoPlanActive: false,
+        demoSwitcherAllowed,
       };
     }
 
@@ -84,6 +161,8 @@ export async function getShopBillingStatus(
           test: Boolean(basicSub.test),
         },
         billingError: null,
+        isDemoPlanActive: false,
+        demoSwitcherAllowed,
       };
     }
 
@@ -92,6 +171,8 @@ export async function getShopBillingStatus(
       plan: getPlanById("free"),
       activeSubscription: null,
       billingError: null,
+      isDemoPlanActive: false,
+      demoSwitcherAllowed,
     };
   } catch (err) {
     return {
@@ -100,6 +181,26 @@ export async function getShopBillingStatus(
       activeSubscription: null,
       billingError:
         err instanceof Error ? err.message : "Unable to verify Shopify subscription status.",
+      isDemoPlanActive: false,
+      demoSwitcherAllowed,
     };
   }
+}
+
+/**
+ * Helper for public storefront endpoints to read the shop's persisted
+ * entitlement (for dev demo plan or Free default) without calling Admin API.
+ */
+export async function getStorefrontEntitlements(shop: string): Promise<PlanDefinition> {
+  if (isDemoPlanAllowedForShop(shop)) {
+    const cfg = await prisma.shopConfig.findUnique({
+      where: { shop },
+      select: { demoPlan: true },
+    });
+    if (cfg?.demoPlan === "free" || cfg?.demoPlan === "basic" || cfg?.demoPlan === "pro") {
+      return getPlanById(cfg.demoPlan);
+    }
+  }
+  // Safe default when queried without Admin session context
+  return getPlanById("free");
 }

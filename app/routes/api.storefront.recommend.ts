@@ -4,30 +4,32 @@ import { corsJson, corsPreflight } from "../lib/cors.server";
 import {
   getShopConfig,
   listProductMappings,
+  listRoutines,
   recordAnalyticsEvent,
 } from "../lib/db-service.server";
+import { getStorefrontEntitlements } from "../lib/billing.server";
 import { buildRecommendation } from "../lib/engine.server";
+import type { ProductMappingDTO, RoutineCategory } from "../types/routine";
 
 const RecommendSchema = z.object({
   shop: z.string().min(1, "Missing shop domain"),
-  category: z.enum([
-    "skincare",
-    "makeup",
-    "fitness",
-    "haircare",
-    "grooming",
-    "essentials",
-  ]),
+  routineId: z.string().optional(),
+  category: z
+    .enum(["skincare", "makeup", "fitness", "haircare", "grooming", "essentials"])
+    .optional(),
   goals: z.array(z.string()).default(["hydration"]),
   budgetTier: z.enum(["essential", "mid", "luxury", "any"]).default("mid"),
   profileType: z.string().optional(),
-  maxSteps: z.number().int().min(1).max(10).optional(),
+  maxSteps: z.number().int().min(1).max(12).optional(),
   trackEvent: z.boolean().optional().default(true),
 });
 
 export async function loader({ request }: LoaderFunctionArgs) {
   if (request.method === "OPTIONS") return corsPreflight();
-  return corsJson({ ok: true, message: "POST JSON payload with shop domain to generate a personalized routine." });
+  return corsJson({
+    ok: true,
+    message: "POST JSON payload with shop domain to generate a personalized routine.",
+  });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
@@ -47,53 +49,100 @@ export async function action({ request }: ActionFunctionArgs) {
     }
 
     const shop = parsed.data.shop.trim();
-    const [config, products] = await Promise.all([
+    const [config, allRoutines, allProducts, entitlements] = await Promise.all([
       getShopConfig(shop),
+      listRoutines(shop),
       listProductMappings(shop),
+      getStorefrontEntitlements(shop),
     ]);
 
-    if (products.length === 0) {
+    const published = allRoutines.filter((r) => r.status === "published");
+    const targetRoutine = parsed.data.routineId
+      ? published.find(
+          (r) =>
+            r.id === parsed.data.routineId ||
+            r.slug === parsed.data.routineId,
+        )
+      : published.find((r) =>
+          parsed.data.category ? r.category === parsed.data.category : r.isDefault,
+        ) ?? published[0];
+
+    const category: RoutineCategory =
+      targetRoutine?.category ?? parsed.data.category ?? "skincare";
+
+    // Build product pool STRICTLY from real products assigned to the target routine
+    // or mapped to the same shop & category. Never fall back to unrelated/fake products.
+    let pool: ProductMappingDTO[] = [];
+    if (targetRoutine && targetRoutine.steps.length > 0) {
+      const assignedVariantIds = new Set(
+        targetRoutine.steps
+          .map((s) => s.shopifyVariantId)
+          .filter((v): v is string => Boolean(v)),
+      );
+      pool = allProducts.filter((p) =>
+        assignedVariantIds.has(p.shopifyVariantId),
+      );
+    }
+    if (pool.length === 0) {
+      pool = allProducts.filter((p) => p.category === category);
+    }
+
+    if (pool.length === 0) {
       return corsJson(
         {
-          error: "This store has not published any routine products yet.",
+          error:
+            "No published Shopify products are mapped to this routine yet. Open RoutineKit Admin to publish products.",
           amSteps: [],
           pmSteps: [],
+          totalPriceCents: 0,
         },
         404,
       );
     }
 
     const result = buildRecommendation(
-      products,
+      pool,
       {
-        category: parsed.data.category,
+        category,
         goals: parsed.data.goals,
         budgetTier: parsed.data.budgetTier,
         profileType: parsed.data.profileType,
-        maxSteps: parsed.data.maxSteps,
+        maxSteps: Math.min(
+          parsed.data.maxSteps ?? config.maxStepsPerRoutine,
+          entitlements.maxProducts,
+        ),
       },
       {
         autoExcludeOutOfStock: config.autoExcludeOutOfStock,
         budgetFlexibilityPct: config.budgetFlexibilityPct,
-        maxStepsPerRoutine: config.maxStepsPerRoutine,
+        maxStepsPerRoutine: Math.min(config.maxStepsPerRoutine, entitlements.maxProducts),
         isDemoData: false,
       },
     );
 
     if (parsed.data.trackEvent) {
       await recordAnalyticsEvent(shop, "quiz_complete", {
-        category: parsed.data.category,
+        routineId: targetRoutine?.id,
+        category,
         valueCents: result.totalPriceCents,
       });
     }
 
     return corsJson({
       ...result,
-      allowProductSwap: config.allowProductSwap,
+      routineId: targetRoutine?.id ?? null,
+      routineTitle: targetRoutine?.title ?? result.routineTitle,
+      allowProductSwap: entitlements.allowProductSwap,
+      removeBranding: entitlements.removeBranding,
     });
   } catch (err) {
     return corsJson(
-      { error: err instanceof Error ? err.message : "Failed to generate routine" },
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : "Failed to generate personalized routine",
+      },
       500,
     );
   }
