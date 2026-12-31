@@ -462,9 +462,23 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .rk-cat-grid,
-  .rk-tmpl-grid,
-  .rk-plans-grid {
+  .rk-tmpl-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rk-plans-grid {
+    gap: 12px;
+  }
+  .rk-plan-card {
+    padding: 20px 16px;
+  }
+  .rk-plan-price {
+    font-size: 32px;
+  }
+}
+
+@media (max-width: 720px) {
+  .rk-plans-grid {
+    grid-template-columns: 1fr;
   }
 }
 

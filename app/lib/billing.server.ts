@@ -35,7 +35,9 @@ export function isBillingTestMode(): boolean {
 export function isDemoPlanAllowedForShop(shop: string): boolean {
   if (process.env.DEMO_PLAN_ENABLED === "false") return false;
   const normalized = shop.trim().toLowerCase();
-  const allowRaw = process.env.DEMO_PLAN_SHOPS || "routinekit.myshopify.com";
+  const allowRaw =
+    process.env.DEMO_PLAN_SHOPS ||
+    "routinekit.myshopify.com,festive-footer.myshopify.com";
   const allowlist = allowRaw
     .split(",")
     .map((s) => s.trim().toLowerCase())
