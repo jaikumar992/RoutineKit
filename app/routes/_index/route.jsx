@@ -1,27 +1,60 @@
 import { useEffect, useRef, useState } from "react";
-import { redirect, Form, useActionData, useFetcher, useLoaderData } from "react-router";
-import { motion } from "framer-motion";
+import { redirect, Form, useActionData, useLoaderData } from "react-router";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
-  ChevronDown,
+  Check,
+  Eye,
   Layers,
   Leaf,
   Palette,
-  RefreshCw,
-  ShoppingCart,
-  SlidersHorizontal,
+  ShoppingBag,
   Sparkles,
   SunMoon,
-  TrendingUp,
+  X,
 } from "lucide-react";
 import { login } from "../../shopify.server";
 import { loginErrorMessage } from "./error.server";
 import { ROUTINE_TEMPLATES } from "../../data/templates";
-import { InteractiveDemo } from "../../components/marketing/InteractiveDemo";
 import { ProductHero3D } from "../../components/marketing/ProductHero3D";
+import { LiveDemoCarousel } from "../../components/marketing/LiveDemoCarousel";
 import marketingCss from "../../styles/marketing.css?url";
 
 export const links = () => [{ rel: "stylesheet", href: marketingCss }];
+
+const TEMPLATE_IMAGES = {
+  "botanical-glow": "/images/templates/botanical-glow.jpg",
+  "beauty-blush": "/images/templates/beauty-blush.jpg",
+  "power-fit": "/images/templates/power-fit.jpg",
+  "pure-hair": "/images/templates/pure-hair.jpg",
+  gentleman: "/images/templates/gentleman.jpg",
+  "daily-essentials": "/images/templates/daily-essentials.jpg",
+};
+
+function ShopifyIcon({ size = 20 }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M17.9 5.3c-.1-.5-.5-.8-.9-.8h-1.6c-.2-1.4-1.2-2.5-2.6-2.5-.8 0-1.5.3-2 .9-.4-.2-.8-.3-1.2-.3-1.1 0-2 .8-2.3 1.9H5.6c-.4 0-.8.3-.9.8L3 19.6c0 .2 0 .4.2.6.1.2.4.3.6.3h16.4c.2 0 .4-.1.6-.3.1-.2.2-.4.2-.6L17.9 5.3z"
+        fill="#5C9E42"
+      />
+      <path
+        d="M12.8 3.3c.7 0 1.2.5 1.4 1.2h-2.8c.2-.7.7-1.2 1.4-1.2z"
+        fill="#E8F5E3"
+      />
+      <path
+        d="M13.9 10.6c-.5-.3-1.2-.4-1.8-.2-.7.2-1.1.7-1.1 1.3 0 .8.6 1.2 1.4 1.6.7.3 1 .6 1 1 0 .5-.4.8-1 .8-.6 0-1.2-.3-1.6-.6l-.6 1.3c.5.4 1.3.7 2.1.7 1.6 0 2.7-.9 2.7-2.2 0-.9-.6-1.5-1.6-1.9-.6-.3-.9-.5-.9-.9 0-.3.3-.6.8-.6.4 0 .9.1 1.2.3l.4-1.1z"
+        fill="#FFFFFF"
+      />
+    </svg>
+  );
+}
 
 export const loader = async ({ request }) => {
   const url = new URL(request.url);
@@ -32,112 +65,91 @@ export const loader = async ({ request }) => {
 };
 
 export const action = async ({ request }) => {
-  const errors = loginErrorMessage(await login(request));
-  return { errors };
-};
+  const incoming = await request.formData();
+  const rawInput = String(incoming.get("shop") || "").trim().toLowerCase();
 
-const FAQ_ITEMS = [
-  {
-    q: "How does RoutineKit connect to my Shopify products?",
-    a: "RoutineKit uses the Shopify GraphQL Admin API to import your live products and variant IDs. Merchants map each product to categories, goals, AM/PM slots, and budget tiers so customers add real variants directly to their Shopify cart.",
-  },
-  {
-    q: "Does the storefront quiz slow down my Shopify theme?",
-    a: "No. Our Theme App Extension ships lightweight, zero-dependency JavaScript and CSS that only fetches recommendation data when a shopper interacts with the Find My Routine widget.",
-  },
-  {
-    q: "Can shoppers swap products inside a generated routine?",
-    a: "Yes. Every step supports rule-based alternatives so customers can substitute products by texture, budget, or preference before saving, sharing, or adding the full routine to cart.",
-  },
-  {
-    q: "Is RoutineKit compatible with Neon PostgreSQL and Vercel?",
-    a: "Yes. The Prisma schema targets PostgreSQL with pooled DATABASE_URL and DIRECT_URL settings, shop-level data isolation, and a clean single-app React Router architecture ready for Vercel deployment.",
-  },
-  {
-    q: "What industries can use RoutineKit?",
-    a: "Six ready-to-customize templates are included out of the box: Botanical Glow (skincare), Beauty Blush (makeup), PowerFit (fitness), Pure Hair (haircare), Gentleman (men's grooming), and Daily Essentials (personal care).",
-  },
-];
+  let normalizedShop = rawInput;
+  if (normalizedShop) {
+    // Strip protocol, paths, and any duplicate .myshopify.com suffix
+    normalizedShop = normalizedShop
+      .replace(/^https?:\/\//, "")
+      .replace(/\/.*$/, "")
+      .replace(/\.myshopify\.com$/i, "")
+      .trim();
+    if (normalizedShop) {
+      normalizedShop = `${normalizedShop}.myshopify.com`;
+    }
+  }
+
+  const forwarded = new URLSearchParams();
+  forwarded.set("shop", normalizedShop);
+
+  const authRequest = new Request(request.url, {
+    method: "POST",
+    headers: {
+      ...Object.fromEntries(request.headers.entries()),
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: forwarded.toString(),
+  });
+
+  const errors = loginErrorMessage(await login(authRequest));
+  return { errors, submitted: rawInput };
+};
 
 export default function LandingPage() {
   const { showForm } = useLoaderData();
   const actionData = useActionData();
   const errors = actionData?.errors;
-  const contactFetcher = useFetcher();
-  const [openFaq, setOpenFaq] = useState(0);
-  const [showLoginDrawer, setShowLoginDrawer] = useState(false);
-  const pageRef = useRef(null);
+  const [shopSlug, setShopSlug] = useState("");
+  const [previewTemplate, setPreviewTemplate] = useState(null);
+  const heroRef = useRef(null);
 
-  // Initialize Lenis smooth scroll + GSAP ScrollTrigger parallax (marketing page ONLY)
+  // Subtle scroll parallax on floating cards in the hero 3D stage
   useEffect(() => {
-    let lenisInstance;
-    let rafId = 0;
-    let gsapCleanup;
-
     const prefersReduced =
       window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
 
-    Promise.all([import("lenis"), import("gsap"), import("gsap/ScrollTrigger")])
-      .then(([{ default: Lenis }, { gsap }, { ScrollTrigger }]) => {
+    let cleanup;
+    Promise.all([import("gsap"), import("gsap/ScrollTrigger")])
+      .then(([{ gsap }, { ScrollTrigger }]) => {
         gsap.registerPlugin(ScrollTrigger);
-
-        lenisInstance = new Lenis({
-          duration: 1.05,
-          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-          smoothWheel: true,
-        });
-
-        const raf = (time) => {
-          lenisInstance.raf(time);
-          rafId = requestAnimationFrame(raf);
-        };
-        rafId = requestAnimationFrame(raf);
-
-        lenisInstance.on("scroll", ScrollTrigger.update);
-
         const ctx = gsap.context(() => {
-          gsap.to(".rk-parallax-chip-1", {
-            y: -28,
+          gsap.to(".rk-float-top", {
+            y: -22,
             ease: "none",
             scrollTrigger: {
-              trigger: ".rk-hero",
+              trigger: ".rk-home-section",
               start: "top top",
               end: "bottom top",
               scrub: 0.6,
             },
           });
-          gsap.to(".rk-parallax-chip-2", {
-            y: 26,
+          gsap.to(".rk-float-bottom", {
+            y: 22,
             ease: "none",
             scrollTrigger: {
-              trigger: ".rk-hero",
+              trigger: ".rk-home-section",
               start: "top top",
               end: "bottom top",
               scrub: 0.6,
             },
           });
-        }, pageRef);
-
-        gsapCleanup = () => ctx.revert();
+        }, heroRef);
+        cleanup = () => ctx.revert();
       })
-      .catch(() => {
-        // Gracefully skip if animation libs fail to load
-      });
+      .catch(() => {});
 
-    return () => {
-      cancelAnimationFrame(rafId);
-      gsapCleanup?.();
-      lenisInstance?.destroy?.();
-    };
+    return () => cleanup?.();
   }, []);
 
   return (
-    <div ref={pageRef} className="rk-site">
-      {/* Sticky Glass Navigation */}
+    <div ref={heroRef} className="rk-site">
+      {/* Minimal Navbar: Logo + Home, Templates, Live Demo */}
       <div className="rk-nav-wrap">
-        <nav className="rk-nav">
-          <a href="#top" className="rk-brand">
+        <nav className="rk-nav" aria-label="Main navigation">
+          <a href="#home" className="rk-brand">
             <span className="rk-brand-mark">
               <Leaf size={17} />
             </span>
@@ -145,398 +157,411 @@ export default function LandingPage() {
           </a>
 
           <div className="rk-nav-links">
-            <a href="#features">Features</a>
+            <a href="#home">Home</a>
             <a href="#templates">Templates</a>
-            <a href="#demo">Live Demo</a>
-            <a href="#faq">FAQ</a>
-            <a href="#contact">Contact</a>
-          </div>
-
-          <div className="rk-nav-actions">
-            {showForm && (
-              <button
-                type="button"
-                className="rk-btn rk-btn-primary rk-btn-sm"
-                onClick={() => setShowLoginDrawer((v) => !v)}
-              >
-                Open Shopify App <ArrowRight size={14} />
-              </button>
-            )}
+            <a href="#live-demo">Live Demo</a>
           </div>
         </nav>
-
-        {showForm && showLoginDrawer && (
-          <div
-            style={{
-              maxWidth: 440,
-              margin: "12px auto 0",
-              background: "#fff",
-              border: "1px solid var(--rk-border-strong)",
-              borderRadius: 18,
-              padding: 18,
-              boxShadow: "var(--rk-shadow-lg)",
-            }}
-          >
-            <Form method="post" style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
-              <div style={{ flex: 1 }}>
-                <label className="rk-label" htmlFor="shop-login">
-                  Shopify Store Domain
-                </label>
-                <input
-                  id="shop-login"
-                  className="rk-input"
-                  type="text"
-                  name="shop"
-                  placeholder="your-store.myshopify.com"
-                />
-                {errors?.shop && (
-                  <small style={{ color: "var(--rk-danger)" }}>{errors.shop}</small>
-                )}
-              </div>
-              <button type="submit" className="rk-btn rk-btn-primary">
-                Launch
-              </button>
-            </Form>
-          </div>
-        )}
       </div>
 
-      {/* Hero Section */}
-      <header id="top" className="rk-hero">
-        <div className="rk-container">
-          <div className="rk-hero-grid">
+      {/* SECTION 1: Home — Full-Screen 50/50 Split Hero */}
+      <section id="home" className="rk-home-section">
+        <div className="rk-container" style={{ display: "flex", flexDirection: "column", flex: 1, justifyContent: "space-between" }}>
+          <div className="rk-hero-split">
+            {/* Left Side: Headline, Description, Directly Visible Shopify Login Card */}
             <motion.div
-              initial={{ opacity: 0, y: 22 }}
+              className="rk-hero-left"
+              initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
             >
-              <span className="rk-eyebrow">
+              <span className="rk-pill-eyebrow">
                 <Sparkles size={13} /> Personal Routine Builder for Shopify
               </span>
-              <h1 className="rk-h1">
-                Turn browsing into curated daily rituals.
+
+              <h1 className="rk-hero-h1">
+                Better routines.
+                <br />
+                Smarter shopping.
               </h1>
-              <p className="rk-lead">
-                RoutineKit helps Shopify brands guide shoppers to personalized morning
-                and evening routines using real products, smart budget rules, and
-                one-click add-to-cart bundles.
+
+              <p className="rk-hero-desc">
+                Guide every shopper to a personalized morning and evening routine
+                matched to real Shopify products, goals, and budgets.
               </p>
 
-              <div className="rk-hero-cta-row">
-                <a href="#demo" className="rk-btn rk-btn-primary" style={{ padding: "12px 22px", borderRadius: 999 }}>
-                  Try Interactive Demo <ArrowRight size={15} />
-                </a>
-                <a href="#templates" className="rk-btn rk-btn-secondary" style={{ padding: "12px 22px", borderRadius: 999 }}>
-                  Explore 6 Templates
-                </a>
-              </div>
+              {showForm && (
+                <div className="rk-login-card">
+                  <div className="rk-login-head">
+                    <span className="rk-shopify-badge">
+                      <ShopifyIcon size={20} />
+                    </span>
+                    <div>
+                      <strong>Connect your Shopify store</strong>
+                      <span>Launch RoutineKit directly inside Shopify Admin</span>
+                    </div>
+                  </div>
 
-              <div className="rk-hero-trust">
-                <div>
-                  <strong>AM + PM</strong>
-                  <span>Split rituals with swaps</span>
+                  <Form method="post">
+                    <div className="rk-domain-wrap">
+                      <input
+                        id="shop"
+                        name="shop"
+                        type="text"
+                        className="rk-domain-input"
+                        placeholder="your-store"
+                        value={shopSlug}
+                        onChange={(e) =>
+                          setShopSlug(
+                            e.target.value.replace(/\.myshopify\.com$/i, ""),
+                          )
+                        }
+                        autoComplete="off"
+                        aria-label="Shopify store subdomain"
+                      />
+                      <span className="rk-domain-suffix">.myshopify.com</span>
+                    </div>
+
+                    {errors?.shop && (
+                      <p className="rk-login-error">{errors.shop}</p>
+                    )}
+
+                    <button type="submit" className="rk-connect-btn">
+                      <ShopifyIcon size={18} />
+                      <span>Connect Shopify Store</span>
+                      <ArrowRight size={16} />
+                    </button>
+                  </Form>
                 </div>
-                <div>
-                  <strong>6 Verticals</strong>
-                  <span>Ready-to-brand templates</span>
-                </div>
-                <div>
-                  <strong>Real Cart</strong>
-                  <span>Live Shopify variant IDs</span>
-                </div>
-              </div>
+              )}
             </motion.div>
 
+            {/* Right Side: Animated 3D Skincare Products + Floating Cards */}
             <motion.div
+              className="rk-hero-stage"
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1], delay: 0.08 }}
-              className="rk-hero-stage"
+              transition={{ duration: 0.72, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
             >
-              <div className="rk-float-chip rk-float-chip-1 rk-parallax-chip-1">
-                <SunMoon size={15} /> 96% Routine Match
+              <div className="rk-float-card rk-float-top">
+                <span className="rk-float-card-icon">
+                  <SunMoon size={16} />
+                </span>
+                <div>
+                  <strong>AM &amp; PM Rituals</strong>
+                  <small>Tailored step-by-step</small>
+                </div>
               </div>
+
               <ProductHero3D />
-              <div className="rk-float-chip rk-float-chip-2 rk-parallax-chip-2">
-                <ShoppingCart size={15} /> Complete Bundle Added
+
+              <div className="rk-float-card rk-float-bottom">
+                <span className="rk-float-card-icon">
+                  <ShoppingBag size={16} />
+                </span>
+                <div>
+                  <strong>One-Click Bundle</strong>
+                  <small>Real Shopify variants</small>
+                </div>
               </div>
             </motion.div>
           </div>
-        </div>
-      </header>
 
-      {/* Animated Bento Features */}
-      <section id="features" className="rk-section rk-section-alt">
-        <div className="rk-container">
-          <div style={{ maxWidth: 640 }}>
-            <span className="rk-eyebrow">Built for Conversion & Retention</span>
-            <h2 className="rk-h2">
-              Everything merchants need to launch high-converting routines.
-            </h2>
-          </div>
-
-          <div className="rk-bento">
-            <motion.div
-              className="rk-bento-card rk-bento-dark rk-col-7"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5 }}
-            >
+          {/* 3 Minimal Feature Highlights Below Hero */}
+          <motion.div
+            className="rk-hero-highlights"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.18 }}
+          >
+            <div className="rk-highlight-item">
+              <span className="rk-highlight-icon">
+                <Layers size={18} />
+              </span>
               <div>
-                <div className="rk-bento-icon"><SlidersHorizontal size={20} /></div>
-                <h3>Rule-Based Recommendation Engine</h3>
-                <p>
-                  Match every shopper to the right routine step based on goals, skin or
-                  hair profile, budget ceiling, live inventory availability, and custom
-                  merchant priority rules.
-                </p>
+                <strong>6 Premium Templates</strong>
+                <span>Skincare, hair, makeup, fitness &amp; more</span>
               </div>
-              <div style={{ marginTop: 22, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                <span className="rk-badge" style={{ background: "rgba(255,255,255,0.12)", color: "#e5f2e6" }}>Goal Scoring</span>
-                <span className="rk-badge" style={{ background: "rgba(255,255,255,0.12)", color: "#e5f2e6" }}>Budget Flex</span>
-                <span className="rk-badge" style={{ background: "rgba(255,255,255,0.12)", color: "#e5f2e6" }}>Exclusion Rules</span>
+            </div>
+
+            <div className="rk-highlight-item">
+              <span className="rk-highlight-icon">
+                <Palette size={18} />
+              </span>
+              <div>
+                <strong>Easy Customization</strong>
+                <span>Colors, fonts, layouts &amp; live preview</span>
               </div>
-            </motion.div>
+            </div>
 
-            <motion.div
-              className="rk-bento-card rk-bento-sage rk-col-5"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: 0.06 }}
-            >
-              <div className="rk-bento-icon"><Layers size={20} /></div>
-              <h3>Drag-and-Drop Routine Builder</h3>
-              <p>
-                Compose multi-step AM/PM regimens, reorder steps with instant drag-and-drop,
-                duplicate templates, and publish straight to your storefront widget.
-              </p>
-            </motion.div>
-
-            <motion.div
-              className="rk-bento-card rk-col-4"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5 }}
-            >
-              <div className="rk-bento-icon"><Palette size={20} /></div>
-              <h3>Real-Time Brand Styling</h3>
-              <p>
-                Customize colors, typography, button geometry, card radius, and layouts
-                with an instant side-by-side preview.
-              </p>
-            </motion.div>
-
-            <motion.div
-              className="rk-bento-card rk-col-4"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: 0.06 }}
-            >
-              <div className="rk-bento-icon"><RefreshCw size={20} /></div>
-              <h3>Smart Product Swapping</h3>
-              <p>
-                Let shoppers swap individual routine items with curated alternatives while
-                preserving their budget and AM/PM order.
-              </p>
-            </motion.div>
-
-            <motion.div
-              className="rk-bento-card rk-col-4"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.5, delay: 0.12 }}
-            >
-              <div className="rk-bento-icon"><TrendingUp size={20} /></div>
-              <h3>Actionable Analytics</h3>
-              <p>
-                Track quiz starts, completions, saved routines, swap rates, and attributed
-                add-to-cart revenue across every vertical.
-              </p>
-            </motion.div>
-          </div>
+            <div className="rk-highlight-item">
+              <span className="rk-highlight-icon">
+                <ShoppingBag size={18} />
+              </span>
+              <div>
+                <strong>Smart Product Bundles</strong>
+                <span>Add complete routines straight to cart</span>
+              </div>
+            </div>
+          </motion.div>
         </div>
       </section>
 
-      {/* Industry & Templates Section */}
-      <section id="templates" className="rk-section">
+      {/* SECTION 2: 6 Premium Image-Based Template Cards */}
+      <section id="templates" className="rk-section rk-section-white">
         <div className="rk-container">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
-            <div style={{ maxWidth: 620 }}>
-              <span className="rk-eyebrow">Six Vertical Templates</span>
-              <h2 className="rk-h2">Tailored aesthetics for every shopping ritual.</h2>
-            </div>
-            <p style={{ margin: 0, color: "var(--rk-ink-muted)", maxWidth: 320, fontSize: 14 }}>
-              Switch between six crafted presets in one click and tailor every token to
-              match your storefront theme.
+          <div className="rk-section-head">
+            <span className="rk-pill-eyebrow">Templates</span>
+            <h2 className="rk-h2">Six crafted templates for every routine.</h2>
+            <p className="rk-section-sub">
+              Start with an industry-ready aesthetic and tailor colors, fonts,
+              buttons, and layouts to match your storefront.
             </p>
           </div>
 
-          <div className="rk-industry-grid">
+          <div className="rk-tpl-grid">
             {ROUTINE_TEMPLATES.map((tpl, idx) => (
-              <motion.div
+              <motion.article
                 key={tpl.id}
-                className="rk-industry-card"
-                initial={{ opacity: 0, y: 18 }}
+                className="rk-tpl-card"
+                style={{
+                  background: tpl.appearance.backgroundColor,
+                  borderColor: tpl.appearance.accentColor,
+                }}
+                initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.15 }}
-                transition={{ duration: 0.45, delay: idx * 0.04 }}
+                transition={{ duration: 0.45, delay: idx * 0.05 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span className="rk-badge rk-badge-sage">{tpl.categoryLabel}</span>
-                  <div className="rk-swatch-bar">
-                    {tpl.swatchColors.map((c) => (
-                      <span key={c} style={{ background: c }} />
-                    ))}
-                  </div>
+                <div className="rk-tpl-media">
+                  <img
+                    src={TEMPLATE_IMAGES[tpl.id]}
+                    alt={`${tpl.name} ${tpl.categoryLabel} routine template`}
+                    loading="lazy"
+                  />
+                  <span
+                    className="rk-tpl-cat-pill"
+                    style={{ background: tpl.appearance.primaryColor }}
+                  >
+                    {tpl.categoryLabel}
+                  </span>
                 </div>
-                <div>
-                  <h3 style={{ margin: "0 0 6px", fontSize: 20, color: "var(--rk-forest)" }}>
-                    {tpl.name}
-                  </h3>
-                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, color: "var(--rk-ink-muted)" }}>
+
+                <div className="rk-tpl-body">
+                  <div className="rk-tpl-top">
+                    <h3
+                      style={{
+                        color: tpl.appearance.textColor,
+                        fontFamily: tpl.appearance.headingFontFamily,
+                      }}
+                    >
+                      {tpl.name}
+                    </h3>
+                    <div className="rk-tpl-swatches">
+                      {tpl.swatchColors.map((color) => (
+                        <span key={color} style={{ background: color }} />
+                      ))}
+                    </div>
+                  </div>
+
+                  <p style={{ color: tpl.appearance.mutedTextColor }}>
                     {tpl.tagline}
                   </p>
-                </div>
-                <div className="rk-step-chips">
-                  {tpl.previewSteps.map((st) => (
-                    <span key={st} className="rk-step-chip">
-                      {st}
+
+                  <div className="rk-tpl-footer">
+                    <span
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 600,
+                        color: tpl.appearance.secondaryColor,
+                      }}
+                    >
+                      {tpl.previewSteps.length} steps included
                     </span>
-                  ))}
+                    <button
+                      type="button"
+                      className="rk-tpl-preview-btn"
+                      style={{ background: tpl.appearance.primaryColor }}
+                      onClick={() => setPreviewTemplate(tpl)}
+                    >
+                      <Eye size={14} /> Preview
+                    </button>
+                  </div>
                 </div>
-              </motion.div>
+              </motion.article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* Interactive Live Demo */}
-      <section id="demo" className="rk-section rk-section-alt">
+      {/* SECTION 3: Auto-Scrolling Live Demo Carousel */}
+      <section id="live-demo" className="rk-section">
         <div className="rk-container">
-          <div style={{ maxWidth: 660 }}>
-            <span className="rk-eyebrow">Live Storefront Simulator</span>
-            <h2 className="rk-h2">Experience RoutineKit in action.</h2>
-            <p className="rk-lead" style={{ fontSize: 15.5, marginTop: 12 }}>
-              Select a category, pick your goals, set a budget, toggle AM/PM steps, and
-              swap products to preview how your customers shop.
+          <div className="rk-section-head">
+            <span className="rk-pill-eyebrow">Live Demo</span>
+            <h2 className="rk-h2">See RoutineKit inside Shopify.</h2>
+            <p className="rk-section-sub">
+              Explore the dashboard, drag-and-drop routine builder, real-time
+              appearance editor, and storefront walkthrough.
             </p>
           </div>
-          <InteractiveDemo />
+
+          <LiveDemoCarousel />
         </div>
       </section>
 
-      {/* FAQ Section */}
-      <section id="faq" className="rk-section">
-        <div className="rk-container" style={{ maxWidth: 860 }}>
-          <div style={{ textAlign: "center" }}>
-            <span className="rk-eyebrow">Questions & Answers</span>
-            <h2 className="rk-h2">Built for modern Shopify teams.</h2>
-          </div>
-
-          <div className="rk-faq-list">
-            {FAQ_ITEMS.map((item, idx) => {
-              const isOpen = openFaq === idx;
-              return (
-                <div key={item.q} className="rk-faq-item">
-                  <button
-                    type="button"
-                    className="rk-faq-btn"
-                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
-                  >
-                    <span>{item.q}</span>
-                    <ChevronDown
-                      size={18}
-                      style={{
-                        transform: isOpen ? "rotate(180deg)" : "rotate(0deg)",
-                        transition: "transform 0.2s ease",
-                        flexShrink: 0,
-                      }}
-                    />
-                  </button>
-                  {isOpen && <div className="rk-faq-body">{item.a}</div>}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* Contact Section */}
-      <section id="contact" className="rk-section" style={{ paddingTop: 16 }}>
-        <div className="rk-container">
-          <div className="rk-contact-box">
-            <div>
-              <span
-                className="rk-eyebrow"
-                style={{ background: "rgba(255,255,255,0.14)", color: "#e5f2e6" }}
-              >
-                Get In Touch
-              </span>
-              <h2 className="rk-h2" style={{ color: "#fff" }}>
-                Ready to design your store’s signature routine?
-              </h2>
-              <p style={{ color: "rgba(255,255,255,0.78)", fontSize: 15.5, lineHeight: 1.6 }}>
-                Send us your storefront details and goals. Our team will share setup tips
-                for your product catalog and Theme App Extension.
-              </p>
-            </div>
-
-            <div className="rk-contact-form">
-              <contactFetcher.Form method="post" action="/api/contact">
-                <div className="rk-field">
-                  <label className="rk-label" htmlFor="c-name">Your Name</label>
-                  <input id="c-name" name="name" className="rk-input" required placeholder="Alex Morgan" />
-                </div>
-                <div className="rk-field">
-                  <label className="rk-label" htmlFor="c-email">Work Email</label>
-                  <input id="c-email" name="email" type="email" className="rk-input" required placeholder="alex@brand.com" />
-                </div>
-                <div className="rk-field">
-                  <label className="rk-label" htmlFor="c-store">Shopify Store URL (Optional)</label>
-                  <input id="c-store" name="storeUrl" className="rk-input" placeholder="brand.myshopify.com" />
-                </div>
-                <div className="rk-field">
-                  <label className="rk-label" htmlFor="c-msg">How can we help?</label>
-                  <textarea id="c-msg" name="message" rows={3} className="rk-textarea" required placeholder="Tell us about your routine goals..." />
-                </div>
-
-                {contactFetcher.data?.ok && (
-                  <p style={{ color: "#1e6338", fontSize: 13, fontWeight: 600, marginBottom: 12 }}>
-                    {contactFetcher.data.message}
-                  </p>
-                )}
-                {contactFetcher.data?.error && (
-                  <p style={{ color: "var(--rk-danger)", fontSize: 13, marginBottom: 12 }}>
-                    {contactFetcher.data.error}
-                  </p>
-                )}
-
-                <button type="submit" className="rk-btn rk-btn-primary" style={{ width: "100%" }}>
-                  {contactFetcher.state === "submitting" ? "Sending..." : "Send Message"}
-                </button>
-              </contactFetcher.Form>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="rk-footer">
+      {/* Minimal Footer */}
+      <footer className="rk-footer-min">
         <div
           className="rk-container"
-          style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 12, alignItems: "center" }}
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 10,
+          }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--rk-forest)", fontWeight: 700 }}>
-            <Leaf size={16} /> RoutineKit — Personal Routine Builder
-          </div>
-          <div>Built for Shopify · React Router · Prisma · Neon PostgreSQL</div>
+          <span
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 7,
+              color: "var(--rk-forest)",
+              fontWeight: 700,
+            }}
+          >
+            <Leaf size={15} /> RoutineKit
+          </span>
+          <span>Personal Routine Builder for Shopify</span>
         </div>
       </footer>
+
+      {/* Template Preview Modal */}
+      <AnimatePresence>
+        {previewTemplate && (
+          <motion.div
+            className="rk-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setPreviewTemplate(null)}
+          >
+            <motion.div
+              className="rk-modal-panel"
+              style={{ background: previewTemplate.appearance.backgroundColor }}
+              initial={{ opacity: 0, scale: 0.94, y: 16 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 16 }}
+              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                type="button"
+                className="rk-modal-close"
+                aria-label="Close template preview"
+                onClick={() => setPreviewTemplate(null)}
+              >
+                <X size={18} />
+              </button>
+
+              <div className="rk-modal-img">
+                <img
+                  src={TEMPLATE_IMAGES[previewTemplate.id]}
+                  alt={previewTemplate.name}
+                />
+              </div>
+
+              <div className="rk-modal-content">
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.06em",
+                    color: previewTemplate.appearance.secondaryColor,
+                  }}
+                >
+                  {previewTemplate.categoryLabel} Template
+                </span>
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: 28,
+                    fontFamily: previewTemplate.appearance.headingFontFamily,
+                    color: previewTemplate.appearance.textColor,
+                  }}
+                >
+                  {previewTemplate.name}
+                </h3>
+                <p
+                  style={{
+                    margin: 0,
+                    fontSize: 14,
+                    lineHeight: 1.55,
+                    color: previewTemplate.appearance.mutedTextColor,
+                  }}
+                >
+                  {previewTemplate.description}
+                </p>
+
+                <div className="rk-modal-steps">
+                  {previewTemplate.previewSteps.map((step, i) => (
+                    <div
+                      key={step}
+                      className="rk-modal-step-row"
+                      style={{
+                        background: previewTemplate.appearance.surfaceColor,
+                        color: previewTemplate.appearance.textColor,
+                        border: `1px solid ${previewTemplate.appearance.accentColor}`,
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 24,
+                          height: 24,
+                          borderRadius: 999,
+                          background: previewTemplate.appearance.accentColor,
+                          color: previewTemplate.appearance.primaryColor,
+                          display: "grid",
+                          placeItems: "center",
+                          fontSize: 11,
+                          fontWeight: 700,
+                        }}
+                      >
+                        {i + 1}
+                      </span>
+                      <span>{step}</span>
+                      <Check
+                        size={14}
+                        style={{
+                          marginLeft: "auto",
+                          color: previewTemplate.appearance.primaryColor,
+                        }}
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <a
+                  href="#home"
+                  onClick={() => setPreviewTemplate(null)}
+                  className="rk-tpl-preview-btn"
+                  style={{
+                    background: previewTemplate.appearance.primaryColor,
+                    marginTop: "auto",
+                    justifyContent: "center",
+                    padding: "12px 18px",
+                    textDecoration: "none",
+                  }}
+                >
+                  Use {previewTemplate.name} in Shopify <ArrowRight size={15} />
+                </a>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
